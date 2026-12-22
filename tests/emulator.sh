@@ -13,6 +13,7 @@ waitlog() { for _ in $(seq "${2:-60}"); do adb logcat -d -s Game | grep -q "$1" 
 start() { adb logcat -c; adb shell am start -W -n $app/.MainActivity | grep -E 'Status|TotalTime'; }
 # Taps the button with this exact label. Labels come from the accessibility tree, which also covers the web page.
 tap() {
+  local at
   for _ in $(seq 20); do
     adb shell uiautomator dump /sdcard/ui.xml > /dev/null 2>&1; adb pull /sdcard/ui.xml ui.xml > /dev/null 2>&1
     at=$(python3 - "$1" <<'PY'
@@ -24,6 +25,8 @@ try:
 except Exception: pass
 PY
 )
+    # The emulator's own home screen can hang and put a dialog over the game. Our own app hanging is still a failure.
+    if grep -q "isn't responding\|isn&apos;t responding" ui.xml && ! grep -q "Cat-puccino Club isn" ui.xml && [[ $1 != Wait ]]; then echo "note: closing a system dialog"; tap Wait; continue; fi
     [[ -n $at ]] && { adb shell input tap $at; echo "ok: tapped $1"; return; }
     sleep 1
   done

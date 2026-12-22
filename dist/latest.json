@@ -1,13 +1,12 @@
 {
-  "versionCode": 10400,
-  "versionName": "1.4.0",
-  "file": "cat-puccino-club-1.4.0.apk",
-  "size": 256632,
-  "sha256": "0a01491038868aa76e91536cc4ec3bb5b383f5a97f7f96e08ee0a5ad814e252e",
+  "versionCode": 10500,
+  "versionName": "1.5.0",
+  "file": "cat-puccino-club-1.5.0.apk",
+  "size": 258716,
+  "sha256": "4a0c34583f7227c2f7eefe3e5caecf8fcdec92a8989d452ad2066431beb44981",
   "notes": [
-    "Cat capsules: new cats now come from bronze, silver and gold capsules",
-    "Every cat has a rarity, from common to legendary",
-    "Each capsule you open raises your capsule level, which improves the odds",
-    "Cats you already have stay with you"
+    "Bronze, silver and golden tokens for the capsule machine",
+    "Buy tokens, keep them, and put them into the machine to get a capsule",
+    "Watch the token go in, the knob turn and the capsule drop"
   ]
 }

@@ -1,7 +1,7 @@
 // HUD, bottom bar, edit tray and the full screen sheets.
 import { G, on, emit, level, allows, afford, up, roomCap, catsIn, recipePrice, catStars, missingCats, owns, setCatRoom, growth, growCafe, tiles, spawnTime, buyRecipe, buyUpgrade, setStyle, placeNew, moveItem, storeItem, findSpot, canPlace, layoutChanged, persist, tipBonus, brewTime, decor, feeling, moodBonus, actorOf, isDeleted, deleteCat, restoreCat, careFor, pet, treat, tuckIn, wake } from './game.js';
-import { CATS, NEW_CATS, RARITIES, CAPSULES, FEELINGS, FURN, FURNITURE, TABS, RECIPES, UPGRADES, WALLPAPERS, FLOORS, xpFor, recipeUpCost, upgradeCost } from './data.js';
-import { artUri, icon, furnUri, cat, MOODS, catPortrait, catHeadIcon, mysteryCat, machine, uri } from './art.js';
+import { CATS, NEW_CATS, RARITIES, TOKENS, FEELINGS, FURN, FURNITURE, TABS, RECIPES, UPGRADES, WALLPAPERS, FLOORS, xpFor, recipeUpCost, upgradeCost } from './data.js';
+import { artUri, icon, furnUri, cat, MOODS, catPortrait, catHeadIcon, mysteryCat, MACHINE, machineBody, machineKnob, svg, uri } from './art.js';
 import { view, thumb, WALL, clampView, zoomToggle, zoomTo } from './scene.js';
 import { sfx } from './audio.js';
 import { native } from './native.js';
@@ -50,11 +50,10 @@ export function hud() {
   $('hud').innerHTML = money() + (G.editing ? '<button class="btn green right" data-act="done">Done</button>'
     : `<button class="pill cozy" data-act="cozy">Cozy ${l}<span class="bar"><i style="width:${Math.min(100, (G.save.xp - a) / (b - a) * 100)}%"></i></span></button>`);
   $('bug').hidden = G.editing; $('bug').classList.toggle('new', updateWaiting);
-  $('capsules').hidden = G.editing; $('capsules').classList.toggle('dot', afford(CAPSULES[0].coins) && missingCats().length > 0);
+  $('capsules').hidden = G.editing; $('capsules').classList.toggle('dot', (afford(TOKENS[0].coins) || Object.values(G.save.tokens).some((n) => n > 0)) && missingCats().length > 0);
 }
 $('bug').innerHTML = img('bug');
-export const machineUri = (rank) => artUri(`machine:${rank}`, () => machine(CAPSULES.find((c) => c.id === rank).color, ['#8ccbbd', '#cdbfdf', '#ee9d92', '#9db8dc']));
-$('capsules').innerHTML = `<img src="${machineUri('gold')}" alt="">Capsules`;
+$('capsules').innerHTML = `<img src="${artUri('machine', () => svg(MACHINE.box, `${machineBody()}<g transform="translate(${MACHINE.knob.join(' ')})">${machineKnob()}</g>`))}" alt="">Capsules`;
 act('zoom', zoomToggle);
 $('nav').innerHTML = [['cat', 'Cats', 'album'], ['cup', 'Menu', 'menu'], ['sofa', 'Edit', 'edit'], ['bag', 'Shop', 'shop'], ['map', 'Expand', 'expand']]
   .map(([i, t, a]) => a === 'edit' ? `<button class="main" data-act="edit"><span>${img(i)}</span>${t}</button>` : `<button data-act="open" data-arg="${a}">${img(i)}${t}</button>`).join('');
@@ -163,7 +162,7 @@ addSheet('album', (el) => {
     <div class="hero"><div class="pic">${own ? `<img class="cat" src="${catUri(sel, own.mood !== undefined ? feeling(sel) : 'neutral')}" alt="">` : `<img style="height:9rem;bottom:3rem" src="${artUri('mystery', mysteryCat)}" alt="">`}</div>
     <div class="card"><h2>${own ? d.name : '???'}</h2>${rarity(d.rarity)}${own ? stars(catStars(sel)) : ''}${own ? `<span class="feel">${FEELINGS[feeling(sel)][0]}</span>${meters(own)}` : ''}${own && !d.loves.length ? '' : `<span class="muted">Loves</span>${loves}`}${where}</div></div>
     <div class="card scroll" style="padding:.9rem"><div class="album">${byRarity.map((i) => { const c = CATS[i], o = G.save.cats[i]; if (isDeleted(i)) return ''; return `<button class="${i === sel ? 'on' : ''} ${o ? '' : 'q'}" style="--rarity:${RARITIES[c.rarity].color}" data-act="cat" data-arg="${i}">${o ? `<img class="c" src="${catUri(i, feeling(i))}" alt="">${o.room ? '' : img('zzz', 'z')}${c.name.split(' ').pop()}` : `<img class="c" src="${artUri('mystery', mysteryCat)}" alt="">???`}</button>`; }).join('')}</div></div>`
-    + (missingCats().length ? '<button class="btn wide yellow" style="margin-top:.8rem;flex:none" data-act="open" data-arg="capsules">Open capsules</button>' : '');
+    + (missingCats().length ? '<button class="btn wide yellow" style="margin-top:.8rem;flex:none" data-act="open" data-arg="capsules">To the capsule machine</button>' : '');
 });
 act('cat', (i) => { sel = +i; refresh(); });
 act('rest', (i) => ask(`Send ${CATS[i].name} home?`, 'This makes space for another cat. You can invite this cat back at any time.', 'Rest at home', () => { setCatRoom(+i, null); refresh(); }));

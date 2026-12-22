@@ -1,11 +1,11 @@
 // The debug menu: updates plus every tool needed to test the game.
 import { G, emit, level, setLevel, addXp, persist, loadGame, newSave, parseSave, offline, spawnGuest, missingCats, adopt, removeCat, capsuleLevel, pullOdds, log, layoutChanged, doorOf, spawnCat, guestSeats, decor, feeling, actorOf, restoreCat, tuckIn, wake, playNow } from './game.js';
-import { CATS, RARITIES, CAPSULES, MAX_CAPSULE_LEVEL, capsulesFor, FEELINGS, FURN, FURNITURE, RECIPES, UPGRADES, WALLPAPERS, FLOORS, START_COLS, START_ROWS, MAX_COLS, MAX_ROWS, MAX_LEVEL, xpFor } from './data.js';
+import { CATS, RARITIES, TOKENS, MAX_CAPSULE_LEVEL, capsulesFor, FEELINGS, FURN, FURNITURE, RECIPES, UPGRADES, WALLPAPERS, FLOORS, START_COLS, START_ROWS, MAX_COLS, MAX_ROWS, MAX_LEVEL, xpFor } from './data.js';
 import { $, act, addSheet, head, title, refresh, toast, ask, num, esc, catUri, meters, img, closeSheet, setUpdateWaiting, welcome, sheetOpen } from './ui.js';
 import { clearSprites, spriteCount, resize } from './scene.js';
 import { MOODS } from './art.js';
 import { native } from './native.js';
-import { freeCapsule, percent } from './capsules.js';
+import { percent } from './capsules.js';
 
 const APP = native.info();
 let tab = 'update', upd = { state: 'idle' };
@@ -38,9 +38,9 @@ const pages = {
     + card('All cats', `<div class="tools">${btn('Bubbles on all', 'needs')}${btn('Max stars', 'love')}${btn('Unlock all', 'cats-all', '', 'green')}${btn('Remove all', 'cats-none')}${btn('Bring back deleted', 'cats-back', '', 'white', !Object.keys(G.save.deleted).length)}</div>`)
     + card(`Tap to add or remove (${Object.keys(G.save.cats).length}/${CATS.length - Object.keys(G.save.deleted).length})`, `<div class="minis">${CATS.map((c, i) => i in G.save.deleted ? '' : `<button class="${G.save.cats[i] ? 'on' : ''}" data-act="cat-flip" data-arg="${i}" aria-label="${c.name}"><img src="${catUri(i)}" alt=""></button>`).join('')}</div>`),
   capsules: () => card(`Capsule level ${capsuleLevel()} (${G.save.capsules} opened)`, `<div class="tools">${[1, 3, 5, 8, MAX_CAPSULE_LEVEL].map((n) => btn(`Level ${n}`, 'cap-lvl', n, capsuleLevel() === n ? 'green' : 'white')).join('')}${btn('+1 opened', 'cap-add', 1)}</div>`)
-    + card('Open one for free', `<div class="tools">${CAPSULES.map((c) => btn(c.name, 'cap-free', c.id, 'yellow')).join('')}</div>`)
+    + card('Tokens', `${TOKENS.map((c) => `<div class="inline" style="margin-top:.4rem"><span>${c.name}: ${num(G.save.tokens[c.id])}</span><span class="tools">${btn('+1', 'tok-add', `${c.id}:1`)}${btn('+10', 'tok-add', `${c.id}:10`)}${btn('+100', 'tok-add', `${c.id}:100`)}${btn('0', 'tok-add', `${c.id}:0`)}</span></div>`).join('')}<button class="btn wide yellow" style="margin-top:.8rem" data-act="open" data-arg="capsules">To the machine</button>`)
     + card('Always find this rarity', `<div class="tools">${[['', 'Normal odds'], ...RARITIES.map((r, k) => [k, r.name])].map(([k, t]) => btn(t, 'cap-force', k, `${G.flags.rarity}` === `${k}` ? 'green' : 'white')).join('')}</div>`)
-    + card('Odds at this level', `<div class="oddtable"><span></span>${CAPSULES.map((c) => `<b>${c.name}</b>`).join('')}${RARITIES.map((r, k) => `<span>${r.name}</span>${CAPSULES.map((c) => `<span>${percent(pullOdds(c.id)[k])}</span>`).join('')}`).join('')}</div>`),
+    + card('Odds at this level', `<div class="oddtable"><span></span>${TOKENS.map((c) => `<b>${c.name.split(' ')[0]}</b>`).join('')}${RARITIES.map((r, k) => `<span>${r.name}</span>${TOKENS.map((c) => `<span>${percent(pullOdds(c.id)[k])}</span>`).join('')}`).join('')}</div>`),
   moods: () => {
     const own = Object.keys(G.save.cats).map(Number); if (!own.includes(moodCat)) moodCat = own[0];
     const one = moodCat === undefined ? '<p class="muted">You have no cats.</p>' : `<div style="display:grid;grid-template-columns:3.6rem 1fr 3.6rem;align-items:center;justify-items:center;margin-bottom:.6rem"><button class="round" data-act="mood-cat" data-arg="-1" aria-label="Previous cat">‹</button><div style="text-align:center"><img style="height:7rem;margin:auto" src="${catUri(moodCat, G.flags.face || feeling(moodCat))}" alt=""><b>${CATS[moodCat].name}</b>: ${FEELINGS[feeling(moodCat)][0]}</div><button class="round" data-act="mood-cat" data-arg="1" aria-label="Next cat">›</button></div>
@@ -87,7 +87,7 @@ tool('away', (n) => { const o = offline(+n); if (o) welcome(o); else toast('Noth
 
 // cats
 tool('cap-lvl', (n) => { G.save.capsules = capsulesFor(+n); }); tool('cap-add', () => { G.save.capsules++; }); tool('cap-force', (k) => { G.flags.rarity = k; });
-act('cap-free', freeCapsule);
+tool('tok-add', (a) => { const [id, n] = a.split(':'); G.save.tokens[id] = +n ? G.save.tokens[id] + +n : 0; });
 tool('needs', () => { for (const r of Object.values(G.rooms)) for (const a of r.actors) if (a.type === 'cat') a.need = Math.random() < .4 ? 'fish' : 'heart'; toast('Every cat wants something'); });
 tool('love', () => { for (const c of Object.values(G.save.cats)) c.love = Math.max(c.love, 200); });
 tool('cats-all', () => { for (const i of missingCats()) adopt(i); });

@@ -5,11 +5,11 @@ A cozy cat cafe game for Android. Serve guests, care for cats, arrange the furni
 ## Install
 
 Open [the dist folder](dist) on your phone, tap the APK file and download it. Android asks once to allow installs from your browser.
-After that, update inside the game: tap the purple bug button, then **Update**.
+After that, update inside the game: tap the bug button at the top right, then **Update**.
 
 ## How it is built
 
-- `app/src/main/assets/game` is the game itself: plain JavaScript on a canvas, with all art drawn as SVG in `art.js`.
+- `app/src/main/assets/game` is the game itself: plain JavaScript on a canvas, with all art drawn as SVG in the `art-*.js` files (cats, people, furniture, icons).
   - `data.js` holds the cats, furniture, prices and levels. `game.js` holds the rules, `scene.js` draws and handles touch, `ui.js` has the screens and `debug.js` has the debug menu.
 - `app/src/main/java` is the Android shell: saving, vibration and the updater.
 
@@ -22,3 +22,12 @@ The app reads `dist/latest.json` on `main` and downloads the APK next to it, so 
     scripts/release.sh 1.0.1 "What changed"
 
 This needs the Android SDK and the signing key. The key is **not** in this repository. Point `CATPUCCINO_KEYSTORE_PROPERTIES` at a file with `storeFile`, `storePassword`, `keyAlias` and `keyPassword`. Every update must use the same key, or Android refuses to install it over the old version.
+
+## Mood and energy
+
+Each cat keeps `mood` and `energy` from 0 to 100 in the save. The rules are in `live()`, `feeling()` and `faceOf()` in `game.js`.
+
+- Energy drops while a cat is awake, fastest when it plays or walks. Sleep restores it, almost twice as fast on a bed.
+- Mood drifts to a level set by loved furniture, tiredness and how long a wish has been ignored. Petting, fish and toys raise it. Waking a tired cat lowers it.
+- The average mood in a room changes the tips there by -10% to +20%, and happy cats give an extra heart.
+- Cats recover while the game is closed.

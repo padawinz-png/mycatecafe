@@ -39,6 +39,30 @@ const TYPES = { '.html': 'text/html', '.js': 'text/javascript', '.css': 'text/cs
     o['save round trip'] = S().coins === 149 && S().rooms.cafe.items.length === JSON.parse(json).rooms.cafe.items.length;
     g.G.flags.autoServe = true; for (let t = 0; t < 120; t += 1 / 30) g.step(1 / 30); g.G.flags.autoServe = false;
     o['guests come, get served and pay'] = S().stats.served > 3 && S().coins > 149;
+    // Mood and energy
+    const near = (a, b) => Math.abs(a - b) < .01, run = (s) => { for (let t = 0; t < s; t += 1 / 30) g.step(1 / 30); }, A = await import('./art.js');
+    g.loadGame(g.newSave()); S().coins = 1000;
+    const old = JSON.parse(JSON.stringify(S())); old.cats = { 0: { room: 'cafe', love: 30 }, 5: { room: null, love: 2, mood: 'x', energy: 900 } };
+    const q = g.parseSave(JSON.stringify(old)).cats;
+    o['1.0 saves get mood and energy'] = q[0].love === 30 && q[0].mood === 70 && q[0].energy === 80 && q[5].mood === 70 && q[5].energy === 100;
+    const a = g.actorOf(0), kitty = S().cats[0];
+    kitty.mood = 50; kitty.energy = 80; a.need = 'fish'; const purse = S().coins; o['a hungry cat asks for fish'] = g.feeling(0) === 'hungry';
+    g.careFor(a); o['fish costs coins and lifts the mood'] = S().coins === purse - 5 && near(kitty.mood, 64) && g.faceOf(a) === 'happy';
+    kitty.mood = 50; a.happy = a.reactT = 0; g.pet(a); g.pet(a); o['petting cheers up, but not without end'] = near(kitty.mood, 55);
+    a.happy = a.reactT = 0; kitty.mood = 30; o['low mood looks grumpy'] = g.feeling(0) === 'grumpy' && g.faceOf(a) === 'grumpy';
+    kitty.energy = 25; o['low energy looks sleepy'] = g.feeling(0) === 'sleepy'; kitty.energy = 5; o['very low energy looks worn out'] = g.feeling(0) === 'tired';
+    g.placeNew('cafe', 'cushionPurple', 5, 3); g.layoutChanged('cafe'); g.tuckIn(a); run(12);
+    o['a nap is taken on the bed'] = a.pose === 'sleep' && D.FURN[S().rooms.cafe.items.find((i) => i.uid === a.on)?.id]?.bed === 1 && kitty.energy > 5;
+    const m = kitty.mood; g.wake(a); o['waking a tired cat upsets it'] = a.pose !== 'sleep' && kitty.mood < m && g.faceOf(a) === 'surprised';
+    g.tuckIn(a); run(60); o['sleep restores energy'] = kitty.energy > 70;
+    kitty.energy = 90; kitty.mood = 100; a.need = null; const hi = g.moodBonus('cafe'); kitty.mood = 0; o['moods change the tips'] = hi > .19 && near(g.moodBonus('cafe'), -.1);
+    kitty.energy = 10; kitty.mood = 10; g.offline(3600); o['cats recover while you are away'] = kitty.energy > 95 && kitty.mood >= 60;
+    S().cats[0].room = null; kitty.energy = 20; g.loadGame(S()); run(20); o['cats at home rest'] = kitty.energy > 30; g.adopt(1, true);
+    o['toys can be played with'] = !g.playNow(g.actorOf(1)) && (g.placeNew('cafe', 'yarn', 5, 2), g.layoutChanged('cafe'), g.playNow(g.actorOf(1)));
+    // Every drawing must be valid
+    const pics = D.CATS.flatMap((d) => [A.catPortrait(d), A.cat(d, 'sleep')]).concat(A.MOODS.flatMap((f) => ['sit', 'loaf', 'walk1', 'walk2'].map((k) => A.cat(D.CATS[5], k, f))), D.GUESTS.flatMap((d) => ['stand', 'walk1', 'seat', 'drink'].map((k) => A.guest(d, k))), Object.keys(A.FURN_ART).map(A.furniture), Object.values(A.ICON).map((f) => f()));
+    const xml = new DOMParser(); o[`${pics.length} drawings are valid`] = pics.every((s) => !/undefined|NaN/.test(s) && !xml.parseFromString(s, 'image/svg+xml').querySelector('parsererror')) && D.FURNITURE.every((d) => A.FURN_ART[d.id]) && D.RECIPES.concat(D.UPGRADES.map((u) => ({ id: u.icon }))).every((r) => A.ICON[r.id]);
+    g.loadGame(g.newSave());
     return o;
   });
   for (const k in rules) ok(k, rules[k]);
@@ -46,10 +70,18 @@ const TYPES = { '.html': 'text/html', '.js': 'text/javascript', '.css': 'text/cs
   const at = async (x, y) => { const r = await page.locator('#scene').boundingBox(), [t, s] = await read('[game.view.tile, game.view.scroll]'); return [r.x + x * t, r.y + (y + 2.1) * t - s]; };
   const tap = async (x, y) => page.mouse.click(...await at(x, y));
   await act('open', 'debug');
-  for (const t of ['update', 'money', 'time', 'cats', 'guests', 'world', 'view', 'save', 'info']) await act('dtab', t);
+  for (const t of ['update', 'money', 'time', 'cats', 'moods', 'guests', 'world', 'view', 'save', 'info']) await act('dtab', t);
   await act('dtab', 'money'); await act('coins', '100000'); await act('hearts', '1000'); await act('lvl', '10');
   ok('debug money', await read('G.save.coins') > 100000);
-  await act('dtab', 'world'); await act('room-get', 'all'); await act('stash', '1');
+  await act('dtab', 'moods'); await act('flag', 'freeze'); await act('mood-all', 'mood:0'); await act('flag', 'moods');
+  ok('debug sets every mood', await read('Object.values(G.save.cats).every((c) => c.mood === 0)'));
+  await act('face', 'love'); ok('debug forces a face', await read('G.flags.face') === 'love'); await act('face', ''); await act('flag', 'freeze'); await act('flag', 'moods');
+  await act('close'); while (await page.locator('#modal:not([hidden])').count()) await act('modal-close');
+  await read('G.rooms.cafe.actors.forEach((a) => { a.state = "idle"; a.t = 60; a.need = null; a.needT = 99; a.path = null; a.goal = null; a.x = 3.5; a.y = 5.82; })');
+  await page.evaluate(() => { const c = game.G.save.cats[0]; c.energy = 90; c.mood = 50; }); { const p = await at(3.5, 5.2); await page.mouse.click(...p); }
+  ok('tapping a cat shows its mood card', await page.locator('#peek:not([hidden]) .meters').count() === 1 && await read('G.save.cats[0].mood') > 54);
+  await act('c-nap'); await page.waitForTimeout(300); ok('nap button works', await read('G.rooms.cafe.actors.some((a) => a.cat === 0 && (a.pose === "sleep" || a.goal))'));
+  await act('open', 'debug'); await act('dtab', 'world'); await act('room-get', 'all'); await act('stash', '1');
   await act('dtab', 'cats'); await act('cats-all'); await act('needs'); await act('dtab', 'guests'); await act('guest', '40'); await act('close');
   ok('debug unlocks rooms and cats', await read('Object.keys(G.save.rooms).length') === 6 && await read('Object.keys(G.save.cats).length') === 48);
   await page.waitForTimeout(500);

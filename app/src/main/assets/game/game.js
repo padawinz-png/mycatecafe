@@ -2,7 +2,7 @@
 import { CATS, GUESTS, FURN, FURNITURE, RECIPES, RECIPE, UPGRADES, WALLPAPERS, FLOORS, ROOMS, ROOM, COLS, xpFor, MAX_LEVEL, adoptCost, recipeUpCost, upgradeCost, growCost } from './data.js';
 import { native } from './native.js';
 
-export const G = { save: null, rooms: {}, flags: { speed: 1, paused: false, free: false, noReq: false, autoServe: false, grid: false, paths: false, boxes: false, fps: false }, editing: false, log: [] };
+export const G = { save: null, rooms: {}, flags: { speed: 1, paused: false, free: false, noReq: false, autoServe: false, grid: false, paths: false, boxes: false, fps: false, moods: false, freeze: false, face: '' }, editing: false, log: [] };
 
 const bus = {};
 export const on = (e, fn) => (bus[e] ||= []).push(fn);
@@ -25,11 +25,12 @@ export function newSave() {
       item('rugCat', 1, 3), item('stoolYellow', 1, 4), item('tableTeal', 2, 4), item('stoolPurple', 4, 4, true),
       item('plantPurple', 0, 2), item('bowlFood', 5, 6),
     ] } },
-    stash: {}, cats: { 0: { room: 'cafe', love: 0 } }, recipes: { espresso: 1 }, upgrades: {},
+    stash: {}, cats: { 0: { room: 'cafe', love: 0, mood: 75, energy: 85 } }, recipes: { espresso: 1 }, upgrades: {},
     walls: ['rose'], floors: ['peach'], placed: ['counter', 'stoolYellow', 'stoolPurple', 'tableTeal', 'rugCat', 'plantPurple', 'bowlFood', 'window', 'menuBoard'],
     seenLevel: 1, tips: {}, settings: { sound: true, branch: 'main' }, stats: { served: 0, missed: 0, earned: 0, fed: 0, played: 0 }, time: Date.now(),
   };
 }
+const percent = (n, fallback) => Number.isFinite(n) ? Math.max(0, Math.min(100, n)) : fallback;
 const roomSave = (r) => ({ rows: r.rows, wall: r.wall, floor: r.floor, items: [] });
 
 /** Validates and upgrades save data. Throws if it is not a save at all, so a bad import never replaces a good save. */
@@ -44,6 +45,8 @@ export function parseSave(json) {
     out.rooms[id].items = out.rooms[id].items.filter((i) => FURN[i.id]);
   }
   for (const id of Object.keys(out.cats)) { if (!CATS[id]) delete out.cats[id]; else if (out.cats[id].room && !out.rooms[out.cats[id].room]) out.cats[id].room = null; }
+  // Saves from before 1.1 have no mood or energy.
+  for (const c of Object.values(out.cats)) { c.mood = percent(c.mood, 70); c.energy = percent(c.energy, 80); }
   if (!out.rooms[out.room]) out.room = 'cafe';
   uid = 1;
   for (const r of Object.values(out.rooms)) for (const i of r.items) i.uid = uid++;
@@ -185,7 +188,7 @@ export function layoutChanged(roomId) {
   room.actors = room.actors.filter((a) => a.type !== 'guest' || a.state === 'leave' || items.some((i) => i.uid === a.seat && seatOk(roomId, i)));
   for (const a of room.actors) {
     if (a.type === 'guest') { const i = items.find((o) => o.uid === a.seat); if (i && a.state !== 'walk' && a.state !== 'leave') sit(a, i, 0); else if (i && a.state === 'walk') { a.path = bfs(roomId, a, beside(i)) || []; } continue; }
-    Object.assign(a, { seat: null, perch: null, path: null, lift: 0, on: null, state: 'idle', t: rnd(.3, 2), pose: 'sit' });
+    Object.assign(a, { seat: null, perch: null, path: null, lift: 0, on: null, goal: null, nap: false, state: 'idle', t: rnd(.3, 2), pose: 'sit' });
     const tx = Math.floor(a.x), ty = Math.floor(a.y);
     if (!room.blocked[ty] || room.blocked[ty][tx] !== false) Object.assign(a, freeTile(roomId));
   }
@@ -205,32 +208,140 @@ function walk(a, dt, speed) {
 
 const loved = (a) => CATS[a.cat].loves.filter((id) => G.save.rooms[a.room].items.some((i) => i.id === id)).length;
 
+// ---------------------------------------------------------------- mood and energy
+
+/** The saved cat behind an actor. Visitors and stress test copies have none. */
+export const saved = (a) => a.visitor || a.stress ? null : G.save.cats[a.cat];
+const SLEEPY = 32, TIRED = 15, RESTED = 94;
+const isBed = (a) => !!FURN[G.save.rooms[a.room].items.find((i) => i.uid === a.on)?.id]?.bed;
+const cheer = (c, n) => { if (c && !G.flags.freeze) c.mood = percent(c.mood + n, 60); };
+
+/** Energy goes down with activity and up with sleep. Mood drifts to what the cat's life is like right now. */
+function live(a, c, dt) {
+  const asleep = a.pose === 'sleep';
+  a.needAge = !a.need ? 0 : (a.needAge || 0) + (asleep ? 0 : dt);
+  const rate = asleep ? (isBed(a) ? 3.2 : 1.8) : a.state === 'walk' ? -.45 : a.state === 'play' ? -1.4 : a.state === 'perch' ? -.04 : -.14;
+  c.energy = percent(c.energy + rate * dt, 80);
+  const target = 58 + Math.min(3, loved(a)) * 8 - (c.energy < TIRED ? 32 : c.energy < SLEEPY ? 10 : 0) - Math.min(42, Math.max(0, a.needAge - 25) * .7);
+  c.mood = percent(c.mood + (target - c.mood) * (1 - Math.exp(-dt / 120)), 60);
+}
+/** How a cat feels overall, for menus. */
+export function feeling(i) {
+  const c = G.save.cats[i], a = c.room && G.rooms[c.room].actors.find((o) => o.type === 'cat' && o.cat === +i && !o.stress);
+  if (a?.pose === 'sleep') return 'asleep';
+  if (c.energy < TIRED) return 'tired';
+  if (a?.need === 'fish') return 'hungry';
+  if (c.energy < SLEEPY) return 'sleepy';
+  if (a?.state === 'play') return 'playful';
+  return c.mood < 18 ? 'sad' : c.mood < 40 ? 'grumpy' : c.mood >= 82 ? 'happy' : c.mood >= 62 ? 'content' : 'neutral';
+}
+/** The face to draw right now: short reactions first, then the overall feeling with some variety. */
+export function faceOf(a) {
+  if (G.flags.face) return G.flags.face;
+  if (a.pose === 'sleep') return 'asleep';
+  if (a.reactT > 0) return a.react;
+  if (a.happy > 0) return 'happy';
+  if (!saved(a)) return 'neutral';
+  const f = feeling(a.cat), turn = Math.floor(a.anim / 7 + a.cat) % 3;
+  if (f === 'happy') return ['happy', 'neutral', 'playful'][turn];
+  return f === 'content' && turn ? 'neutral' : f;
+}
+const react = (a, face, t) => { a.react = face; a.reactT = t; };
+/** Better moods in a room mean better tips: from 10% less to 20% more. */
+export function moodBonus(roomId) {
+  const l = catsIn(roomId); if (!l.length) return 0;
+  return Math.max(-.1, (l.reduce((n, i) => n + G.save.cats[i].mood, 0) / l.length - 50) / 250);
+}
+
+function sleep(a) { a.pose = 'sleep'; a.nap = true; }
+const freePerches = (a, ok) => G.save.rooms[a.room].items.flatMap((it) => { const d = FURN[it.id]; return !d.perch || d.seat || !ok(d) ? [] : d.perch.map((_, n) => ({ uid: it.uid, n, it })).filter((s) => !G.rooms[a.room].actors.some((o) => o !== a && o.seat === it.uid && o.perch === s.n)); });
+function goTo(a, g) {
+  const p = bfs(a.room, a, beside(g.it)); if (!p) return false;
+  a.goal = g; if (!g.toy) { a.seat = g.uid; a.perch = g.n; } a.path = p; a.state = 'walk';
+  return true;
+}
+function getDown(a) { if (!a.on) return; Object.assign(a, { seat: null, perch: null, on: null, lift: 0, pose: 'sit' }); const c = bfsExit(a.room, a); a.x = c.x; a.y = c.y; }
+/** Sends a cat to the nearest free bed, or lets it sleep where it is. */
+export function napTime(a) {
+  if (a.pose === 'sleep' || a.state === 'hop') return false;
+  const here = a.state === 'perch' && isBed(a);
+  if (!here) {
+    const beds = freePerches(a, (d) => d.bed).sort((p, q) => Math.hypot(p.it.x - a.x, p.it.y - a.y) - Math.hypot(q.it.x - a.x, q.it.y - a.y));
+    if (beds.length) { getDown(a); Object.assign(a, { goal: null, seat: null, perch: null, state: 'idle' }); if (goTo(a, beds[0])) { a.goal.nap = true; return true; } }
+  }
+  if (a.state !== 'perch') { a.path = null; a.goal = null; a.seat = null; a.state = 'idle'; }
+  sleep(a);
+  return true;
+}
+/** Walks to a toy in the room and plays with it. */
+export function playNow(a) {
+  const toys = G.save.rooms[a.room].items.filter((i) => FURN[i.id].toy); if (!toys.length || a.state === 'hop') return false;
+  if (a.pose === 'sleep') wake(a);
+  getDown(a); Object.assign(a, { goal: null, seat: null, perch: null });
+  const it = pick(toys); return goTo(a, { uid: it.uid, it, toy: true });
+}
+/** The player tucks a sleepy cat in. */
+export function tuckIn(a) { if (!napTime(a)) return false; cheer(saved(a), 5); emit('change'); return true; }
+export function wake(a) {
+  if (a.pose !== 'sleep') return false;
+  const c = saved(a), early = c && c.energy < 70;
+  a.pose = 'sit'; a.nap = false; a.t = rnd(4, 8); a.needT = rnd(8, 16);
+  if (early) cheer(c, -8);
+  react(a, 'surprised', 1.3); if (early) a.after = 'grumpy';
+  emit('change');
+  return true;
+}
+export function pet(a) {
+  const c = saved(a);
+  if (!(a.petT > 0)) { cheer(c, 5); a.petT = 5; }
+  if (c?.mood >= 85) react(a, 'love', 2.4); else a.happy = 2.2;
+  emit('change');
+}
+export function treat(a) {
+  if (a.need === 'fish') return careFor(a);
+  if (a.fullT > 0) { emit('toast', `${CATS[a.cat].name} is full`); return false; }
+  if (!pay(5)) { emit('toast', 'You need 5 coins for fish'); return false; }
+  const c = saved(a); a.fullT = 30; G.save.stats.fed++; cheer(c, 9); if (c && !G.flags.freeze) c.energy = percent(c.energy + 5, 80);
+  a.happy = 2.6; emit('change');
+  return true;
+}
+export const actorOf = (i) => { const r = G.save.cats[i]?.room; return r ? G.rooms[r].actors.find((o) => o.type === 'cat' && o.cat === +i && !o.stress) : null; };
+
 function stepCat(a, room, dt) {
-  a.anim += dt; a.t -= dt; a.happy = Math.max(0, a.happy - dt);
-  if (!a.visitor && !a.need && (a.needT -= dt) <= 0) { a.need = Math.random() < .35 ? 'fish' : 'heart'; }
+  a.anim += dt; a.t -= dt; a.happy = Math.max(0, a.happy - dt); a.petT = Math.max(0, (a.petT || 0) - dt); a.fullT = Math.max(0, (a.fullT || 0) - dt);
+  if (a.reactT > 0 && (a.reactT -= dt) <= 0 && a.after) { react(a, a.after, 4); a.after = null; }
+  const c = saved(a), energy = c ? c.energy : 80;
+  if (c && !G.flags.freeze) live(a, c, dt);
+  if (a.pose === 'sleep' && c) { if (G.flags.freeze ? a.t > 0 : c.energy < RESTED) return; a.pose = 'sit'; a.nap = false; a.happy = 1.6; a.t = rnd(2, 5); }
+  if (!a.visitor && !a.need && (a.needT -= dt) <= 0) a.need = Math.random() < .35 ? 'fish' : 'heart';
   if (a.state === 'walk') {
     a.pose = 'walk';
-    if (!walk(a, dt, 1.25)) return;
-    if (a.goal) { const it = G.save.rooms[room.id].items.find((i) => i.uid === a.goal.uid); if (it) { a.state = 'hop'; a.hop = 0; a.from = { x: a.x, y: a.y }; const g = {}; sit(g, it, a.goal.n); a.to = g; return; } a.goal = null; a.seat = null; }
-    a.state = 'idle'; a.pose = 'sit'; a.t = rnd(3, 9);
+    if (!walk(a, dt, energy < TIRED ? .65 : energy < SLEEPY ? .9 : 1.25)) return;
+    if (a.goal) { const it = G.save.rooms[room.id].items.find((i) => i.uid === a.goal.uid); if (it && a.goal.toy) { a.goal = null; a.state = 'play'; a.pose = 'sit'; a.t = rnd(5, 8); a.flip = it.x + foot(it).w / 2 > a.x; return; } if (it) { a.nap = a.goal.nap; a.state = 'hop'; a.hop = 0; a.from = { x: a.x, y: a.y }; const g = {}; sit(g, it, a.goal.n); a.to = g; return; } a.goal = null; a.seat = null; }
+    a.state = 'idle'; a.pose = rest(c); a.t = rnd(3, 9);
   } else if (a.state === 'hop') {
     a.hop = Math.min(1, a.hop + dt * 2.6); const k = a.hop;
     a.x = a.from.x + (a.to.x - a.from.x) * k; a.y = a.from.y + (a.to.y - a.from.y) * k;
     a.lift = a.to.lift * k + Math.sin(k * Math.PI) * .6; a.on = a.to.on; a.pose = 'sit';
-    if (k === 1) { a.lift = a.to.lift; a.state = 'perch'; a.t = rnd(12, 30); const d = FURN[G.save.rooms[room.id].items.find((i) => i.uid === a.on)?.id]; a.pose = d?.bed || (d?.id === 'sofa') || Math.random() < .3 ? 'sleep' : 'sit'; a.goal = null; }
+    if (k === 1) { a.lift = a.to.lift; a.state = 'perch'; a.t = rnd(12, 30); a.goal = null; if (a.nap || (energy < 65 && isBed(a))) sleep(a); else a.pose = Math.random() < .5 ? 'loaf' : 'sit'; }
   } else if (a.t <= 0) {
     if (a.visitor) { a.t = 3; return; }
-    if (a.state === 'perch') { Object.assign(a, { seat: null, perch: null, on: null, lift: 0, pose: 'sit' }); const c = bfsExit(room.id, a); a.x = c.x; a.y = c.y; }
-    const r = Math.random(), items = G.save.rooms[room.id].items;
+    if (a.state === 'play') cheer(c, 7);
+    if (energy < 10 || (energy < SLEEPY && Math.random() < .3)) { napTime(a); return; }
+    if (a.state === 'perch') getDown(a);
+    const r = Math.random();
+    if (energy > 45 && Math.random() < .22 && playNow(a)) return;
     if (r < .5) {
-      const spots = [];
-      for (const it of items) { const d = FURN[it.id]; if (!d.perch || d.seat) continue; d.perch.forEach((_, n) => { if (!room.actors.some((o) => o !== a && o.seat === it.uid && o.perch === n)) { spots.push({ uid: it.uid, n, it }); if (CATS[a.cat].loves.includes(it.id)) spots.push({ uid: it.uid, n, it }, { uid: it.uid, n, it }); } }); }
-      if (spots.length) { const g = pick(spots), p = bfs(room.id, a, beside(g.it)); if (p) { a.goal = g; a.seat = g.uid; a.perch = g.n; a.path = p; a.state = 'walk'; return; } }
+      // Loved furniture is three times as likely.
+      const spots = freePerches(a, () => true).flatMap((s) => CATS[a.cat].loves.includes(s.it.id) ? [s, s, s] : [s]);
+      if (spots.length && goTo(a, pick(spots))) return;
     }
     if (r < .85) { const p = freeTile(room.id), path = bfs(room.id, a, (c) => c.x === Math.floor(p.x) && c.y === Math.floor(p.y)); if (path) { a.path = path; a.state = 'walk'; return; } }
-    a.state = 'idle'; a.pose = Math.random() < .25 ? 'sleep' : 'sit'; a.t = rnd(4, 10);
+    a.state = 'idle'; a.pose = rest(c); a.t = rnd(4, 10);
   }
 }
+/** Cats that are content, weary or sad lie down more often. */
+const rest = (c) => Math.random() < (!c ? 0 : c.energy < SLEEPY || c.mood < 40 ? .75 : c.mood >= 62 ? .45 : .2) ? 'loaf' : 'sit';
 function bfsExit(roomId, a) {
   const b = G.rooms[roomId].blocked, cx = Math.floor(a.x), cy = Math.floor(a.y) - 1; let best = null, bd = 1e9;
   b.forEach((row, y) => row.forEach((v, x) => { const d = Math.abs(x - cx) + Math.abs(y - cy); if (!v && d < bd) { bd = d; best = { x: x + .5, y: y + .82 }; } }));
@@ -244,12 +355,14 @@ function seatOk(roomId, i) {
 }
 export const guestSeats = (roomId) => G.save.rooms[roomId].items.filter((i) => seatOk(roomId, i));
 
+/** A customer who is not in the room yet, when there is one. */
+function newFace(room) { const all = GUESTS.map((_, i) => i), free = all.filter((i) => !room.actors.some((a) => a.look === i)); return pick(free.length ? free : all); }
 export function spawnGuest(roomId) {
   const room = G.rooms[roomId], seats = guestSeats(roomId).filter((i) => !seatTaken(room, i));
   if (!seats.length) return false;
   const seat = pick(seats), door = doorOf(roomId), start = { x: door.x + .5, y: door.y + 1.3 };
   const path = bfs(roomId, { x: door.x + .5, y: door.y }, beside(seat)) || [{ x: door.x + .5, y: door.y + .8 }];
-  room.actors.push({ type: 'guest', look: Math.floor(Math.random() * GUESTS.length), room: roomId, ...start, path, seat: seat.uid, state: 'walk', pose: 'sit', anim: 0, t: 0, flip: false, happy: 0, lift: 0 });
+  room.actors.push({ type: 'guest', look: newFace(room), room: roomId, ...start, path, seat: seat.uid, state: 'walk', pose: 'sit', anim: 0, t: 0, flip: false, happy: 0, lift: 0 });
   return true;
 }
 function stepGuest(a, room, dt) {
@@ -264,7 +377,7 @@ function stepGuest(a, room, dt) {
       break;
     case 'brew': if (a.t <= 0) { a.state = 'eat'; a.t = 5; a.happy = 5; } break;
     case 'eat': if (a.t <= 0) {
-      const n = Math.round(recipePrice(a.order) * tipBonus());
+      const n = Math.round(recipePrice(a.order) * (tipBonus() + moodBonus(room.id)));
       G.save.coins += n; G.save.stats.earned += n; G.save.stats.served++; addXp(2);
       emit('float', { room: room.id, x: a.x, y: a.y - a.lift - 1.5, text: `+${n}`, icon: 'coin' }); emit('change'); leave(a, room);
     } break;
@@ -281,10 +394,11 @@ export function serve(a) { if (a.state !== 'order') return false; a.state = 'bre
 export function careFor(a) {
   if (!a.need) return false;
   if (a.need === 'fish') { if (!pay(5)) { emit('toast', 'You need 5 coins for fish'); return false; } G.save.stats.fed++; }
-  const n = (a.need === 'fish' ? 2 : 1) + up('treats') + loved(a);
+  const n = (a.need === 'fish' ? 2 : 1) + up('treats') + loved(a) + (G.save.cats[a.cat].mood >= 82 ? 1 : 0);
   G.save.hearts += n; G.save.cats[a.cat].love += n; addXp(2);
-  a.need = null; a.needT = rnd(14, 28) / (1 + loved(a) * .3); a.happy = 3;
-  if (a.pose === 'sleep' && a.state === 'idle') a.pose = 'sit';
+  cheer(G.save.cats[a.cat], a.need === 'fish' ? 14 : 10); if (a.need === 'fish') a.fullT = 30;
+  a.need = null; a.needT = rnd(14, 28) / (1 + loved(a) * .3) * (1.35 - G.save.cats[a.cat].mood / 200); a.happy = 3;
+  if (G.save.cats[a.cat].mood >= 85) react(a, 'love', 3);
   emit('float', { room: a.room, x: a.x, y: a.y - (a.lift || 0) - 1.5, text: `+${n}`, icon: 'heart' }); emit('change');
   return true;
 }
@@ -308,7 +422,7 @@ export function adopt(i, freebie = false) {
   if (G.save.cats[i] || G.save.hearts < cost) return false;
   G.save.hearts -= cost;
   const roomId = [G.save.room, ...Object.keys(G.save.rooms)].find((id) => catsIn(id).length < roomCap(id)) || null;
-  G.save.cats[i] = { room: roomId, love: 0 };
+  G.save.cats[i] = { room: roomId, love: 0, mood: 80, energy: 90 };
   if (visitor.actor?.cat === i) {
     const a = visitor.actor; visitor.actor = null; visitor.wait = 25;
     if (roomId === a.room) Object.assign(a, { visitor: false, happy: 4, t: 3 }); else { G.rooms[a.room].actors = G.rooms[a.room].actors.filter((o) => o !== a); if (roomId) spawnCat(roomId, i); }
@@ -366,6 +480,9 @@ export function setStyle(kind, id) {
 
 /** Earnings while away: a quarter of a normal pace, for up to 4 hours. */
 export function offline(seconds) {
+  // Cats nap while the game is closed and end up rested and calm, never worse than before a break.
+  const k = Math.min(1, seconds / 3600);
+  for (const c of Object.values(G.save.cats)) { c.energy += (100 - c.energy) * k; c.mood += (Math.max(65, c.mood * .9) - c.mood) * k; }
   if (seconds < 120) return null;
   const t = Math.min(seconds, 4 * 3600);
   const seats = Object.keys(G.save.rooms).filter((id) => ROOM[id].guests).reduce((n, id) => n + guestSeats(id).length, 0);
@@ -384,6 +501,7 @@ export function step(dt) {
     for (const a of room.actors) a.type === 'cat' ? stepCat(a, room, dt) : stepGuest(a, room, dt);
     room.actors = room.actors.filter((a) => !a.gone);
   }
+  if (!G.flags.freeze) for (const c of Object.values(G.save.cats)) if (!c.room) { c.energy = percent(c.energy + dt * .8, 80); c.mood += (65 - c.mood) * (1 - Math.exp(-dt / 180)); }
   if (visitor.actor) { if ((visitor.actor.stay -= dt) <= 0) dismissVisitor(); }
   else if ((visitor.wait -= dt) <= 0) { const r = CATS.map((_, i) => i).filter(catReady); if (r.length) sendVisitor(pick(r)); else visitor.wait = 8; }
 }

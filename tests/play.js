@@ -62,13 +62,32 @@ const TYPES = { '.html': 'text/html', '.js': 'text/javascript', '.css': 'text/cs
     g.tuckIn(a); run(60); o['sleep restores energy'] = kitty.energy > 70;
     kitty.energy = 90; kitty.mood = 100; a.need = null; const hi = g.moodBonus('cafe'); kitty.mood = 0; o['moods change the tips'] = hi > .19 && near(g.moodBonus('cafe'), -.1);
     kitty.energy = 10; kitty.mood = 10; g.offline(3600); o['cats recover while you are away'] = kitty.energy > 95 && kitty.mood >= 60;
-    S().cats[0].room = null; kitty.energy = 20; g.loadGame(S()); run(20); o['cats at home rest'] = kitty.energy > 30; g.adopt(1, true);
+    S().cats[0].room = null; kitty.energy = 20; g.loadGame(S()); run(20); o['cats at home rest'] = kitty.energy > 30; g.adopt(1);
     o['toys can be played with'] = !g.playNow(g.actorOf(1)) && (g.placeNew('cafe', 'yarn', 5, 2), g.layoutChanged('cafe'), g.playNow(g.actorOf(1)));
-    g.loadGame(g.newSave()); g.adopt(50, true); S().cats[50].love = 33; g.sendVisitor(60);
-    o['deleting takes a cat out of the game'] = g.deleteCat(50) && g.deleteCat(60) && !S().cats[50] && !g.actorOf(50) && !g.visitor.actor && !g.adopt(60, true) && !g.nextCats().includes(60);
-    g.loadGame(g.parseSave(JSON.stringify(S()))); o['deleted cats stay deleted after a restart'] = g.isDeleted(50) && g.isDeleted(60) && !g.catReady(60);
-    g.restoreCat(50); g.restoreCat(60); o['a deleted cat comes back as it was'] = S().cats[50].love === 33 && !!g.actorOf(50) && !S().cats[60] && g.nextCats().includes(60);
+    g.loadGame(g.newSave()); g.adopt(50); S().cats[50].love = 33; 
+    o['deleting takes a cat out of the game'] = g.deleteCat(50) && g.deleteCat(60) && !S().cats[50] && !g.actorOf(50) && !g.adopt(60) && !g.missingCats().includes(60);
+    g.loadGame(g.parseSave(JSON.stringify(S()))); o['deleted cats stay deleted after a restart'] = g.isDeleted(50) && g.isDeleted(60);
+    g.restoreCat(50); g.restoreCat(60); o['a deleted cat comes back as it was'] = S().cats[50].love === 33 && !!g.actorOf(50) && !S().cats[60] && g.missingCats().includes(60);
     const before = JSON.parse(JSON.stringify(S())); delete before.deleted; delete before.reviewAt; g.loadGame(g.parseSave(before)); o['1.1 saves load'] = !g.isDeleted(0) && S().reviewAt === 0;
+    // Capsules
+    const sum = (l) => l.reduce((x, y) => x + y, 0), ranks = ['bronze', 'silver', 'gold'];
+    g.loadGame(g.newSave()); S().coins = 1000;
+    o['every rarity has cats'] = D.RARITIES.every((_, r) => D.CATS.filter((c) => c.rarity === r).length >= 5) && D.CATS.every((c) => D.RARITIES[c.rarity]);
+    o['odds add up to 100%'] = ranks.every((k) => [1, 5, 10].every((l) => near(sum(g.pullOdds(k, l)) * 100, 100))) && near(g.pullOdds('bronze', 1)[4], .004);
+    o['a better capsule has better odds'] = [1, 10].every((l) => ranks.every((k, n) => !n || [2, 3, 4].every((r) => g.pullOdds(k, l)[r] > g.pullOdds(ranks[n - 1], l)[r])));
+    o['every capsule level has better odds'] = ranks.every((k) => [2, 3, 4, 5, 6, 7, 8, 9, 10].every((l) => g.pullOdds(k, l)[4] > g.pullOdds(k, l - 1)[4] && g.pullOdds(k, l)[3] > g.pullOdds(k, l - 1)[3]));
+    const one = g.openCapsules('bronze'); o['a capsule costs coins and gives a cat'] = one.cats.length === 1 && S().coins === 800 && S().capsules === 1 && !!S().cats[one.cats[0].i];
+    S().hearts = 100; const paid = g.openCapsules('bronze', 1, 'hearts'); o['hearts can pay for a capsule'] = !!paid && S().coins === 800 && S().hearts === (paid.cats[0].isNew ? 0 : D.DOUBLES[paid.cats[0].rarity].hearts);
+    S().coins = 599; o['a capsule you cannot pay stays closed'] = g.openCapsules('silver') === null && S().coins === 599 && S().capsules === 2;
+    S().capsules = 4; S().coins = 200; o['the fifth capsule raises the level'] = g.openCapsules('bronze').levelUp === 2 && g.capsuleLevel() === 2;
+    for (const i of g.missingCats()) g.adopt(i); S().coins = 200; S().hearts = 0; const loves = JSON.stringify(S().cats), again = g.openCapsules('bronze').cats[0];
+    o['a double gives hearts and love'] = !again.isNew && S().hearts === D.DOUBLES[again.rarity].hearts && S().cats[again.i].love === JSON.parse(loves)[again.i].love + D.DOUBLES[again.rarity].love;
+    D.CATS.forEach((c, i) => c.rarity === 4 && g.deleteCat(i)); o['deleted cats are never pulled'] = g.pullOdds('gold')[4] === 0 && near(sum(g.pullOdds('gold')), 1);
+    D.CATS.forEach((_, i) => g.deleteCat(i)); S().coins = 9999; o['no cats left costs nothing'] = g.openCapsules('gold') === null && S().coins === 9999;
+    g.loadGame(g.newSave()); g.G.flags.free = true; const found = [0, 0, 0, 0, 0], want = g.pullOdds('gold', 10); S().capsules = 999; for (let k = 0; k < 400; k++) for (const c of g.openCapsules('gold', 10).cats) found[c.rarity]++;
+    g.G.flags.free = false; o['4,000 capsules match the odds shown'] = found.every((n, r) => Math.abs(n / 4000 - want[r]) < .035);
+    g.loadGame(g.newSave()); g.adopt(20); const v13 = JSON.parse(JSON.stringify(S())); delete v13.capsules; g.loadGame(g.parseSave(v13)); for (let t = 0; t < 90; t += 1 / 30) g.step(1 / 30);
+    o['1.3 saves keep their cats, and new ones only come in capsules'] = S().capsules === 0 && Object.keys(S().cats).length === 2 && g.capsuleLevel() === 1;
     // Before 1.3 a cafe had separate rooms
     const piece = (id, x, y) => ({ id, x, y }), room = (rows, ...items) => ({ rows, wall: 'mint', floor: 'lilac', items }), rooms = JSON.parse(JSON.stringify(g.newSave()));
     delete rooms.rooms.cafe.cols; const own = rooms.rooms.cafe.items.length; rooms.room = 'pond';
@@ -93,7 +112,7 @@ const TYPES = { '.html': 'text/html', '.js': 'text/javascript', '.css': 'text/cs
   const tap = async (x, y) => page.mouse.click(...await at(x, y));
   while (await page.locator('#modal:not([hidden])').count()) await act('modal-close');
   await act('open', 'debug');
-  for (const t of ['update', 'money', 'time', 'cats', 'moods', 'guests', 'world', 'view', 'save', 'info']) await act('dtab', t);
+  for (const t of ['update', 'money', 'time', 'cats', 'capsules', 'moods', 'guests', 'world', 'view', 'save', 'info']) await act('dtab', t);
   await act('dtab', 'money'); await act('coins', '100000'); await act('hearts', '1000'); await act('lvl', '10');
   ok('debug money', await read('G.save.coins') > 100000);
   await act('dtab', 'moods'); await act('flag', 'freeze'); await act('mood-all', 'mood:0'); await act('flag', 'moods');
@@ -136,6 +155,13 @@ const TYPES = { '.html': 'text/html', '.js': 'text/javascript', '.css': 'text/cs
   ok('shrinking keeps furniture inside', await read('G.save.rooms.cafe.cols === 7 && G.save.rooms.cafe.items.every((i) => i.x < 7 && i.y < 8)'));
   await act('open', 'debug'); await act('dtab', 'money'); await act('lvl', '10'); await act('close'); while (await page.locator('#modal:not([hidden])').count()) await act('modal-close');
   await act('open', 'expand'); await act('grow', 'cols'); ok('the Expand page makes the cafe wider', await read('G.save.rooms.cafe.cols') === 9);
+  while (await page.locator('#modal:not([hidden])').count()) await act('modal-close');
+  await page.evaluate(() => { game.G.save.coins = 5000; game.G.save.capsules = 14; }); await act('open', 'capsules'); await act('cap-rank', 'silver'); await act('cap-buy', '1:coins');
+  ok('buying shows a closed capsule', await page.locator('[data-act="cap-open"]').count() === 1 && await read('G.save.coins') === 4400); await act('cap-open');
+  ok('opening shows the cat, its rarity and the new level', await page.locator('.show .new').count() === 1 && await page.locator('.opening .rarity').count() === 1 && (await page.locator('.opening').textContent()).includes('Capsule level 3'));
+  await page.evaluate(() => { game.G.save.coins = 6000; }); await act('close'); await act('cap-buy', '10:coins'); await act('cap-open'); ok('ten open at once', await page.locator('.haul > div').count() === 10);
+  await page.evaluate(() => onBack()); ok('back returns to the machine', await page.locator('.machine').count() === 1); while (await page.locator('#modal:not([hidden])').count()) await act('modal-close'); await act('close');
+  await act('open', 'debug'); await act('dtab', 'capsules'); await act('cap-force', '4'); await act('cap-free', 'bronze'); await act('cap-open'); ok('debug can force a legendary', (await page.locator('.opening .rarity').textContent()) === 'Legendary'); await act('close'); await act('close');
   for (const s of ['album', 'menu', 'shop', 'expand']) { await act('open', s); await page.waitForTimeout(300); await act('close'); }
   await browser.close(); server.close();
   console.log(bad ? `${bad} failed` : 'ALL GOOD'); process.exit(bad ? 1 : 0);

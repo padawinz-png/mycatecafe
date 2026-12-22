@@ -1,15 +1,16 @@
 // The debug menu: updates plus every tool needed to test the game.
-import { G, emit, level, setLevel, addXp, persist, loadGame, newSave, parseSave, offline, spawnGuest, sendVisitor, dismissVisitor, nextCats, adopt, removeCat, catReady, log, layoutChanged, doorOf, visitor, spawnCat, guestSeats, decor, feeling, actorOf, restoreCat, tuckIn, wake, playNow } from './game.js';
-import { CATS, FEELINGS, FURN, FURNITURE, RECIPES, UPGRADES, WALLPAPERS, FLOORS, START_COLS, START_ROWS, MAX_COLS, MAX_ROWS, MAX_LEVEL, xpFor } from './data.js';
+import { G, emit, level, setLevel, addXp, persist, loadGame, newSave, parseSave, offline, spawnGuest, missingCats, adopt, removeCat, capsuleLevel, pullOdds, log, layoutChanged, doorOf, spawnCat, guestSeats, decor, feeling, actorOf, restoreCat, tuckIn, wake, playNow } from './game.js';
+import { CATS, RARITIES, CAPSULES, MAX_CAPSULE_LEVEL, capsulesFor, FEELINGS, FURN, FURNITURE, RECIPES, UPGRADES, WALLPAPERS, FLOORS, START_COLS, START_ROWS, MAX_COLS, MAX_ROWS, MAX_LEVEL, xpFor } from './data.js';
 import { $, act, addSheet, head, title, refresh, toast, ask, num, esc, catUri, meters, img, closeSheet, setUpdateWaiting, welcome, sheetOpen } from './ui.js';
 import { clearSprites, spriteCount, resize } from './scene.js';
 import { MOODS } from './art.js';
 import { native } from './native.js';
+import { freeCapsule, percent } from './capsules.js';
 
 const APP = native.info();
 let tab = 'update', upd = { state: 'idle' };
 export const perf = { fps: 0, ms: 0 };
-const TABS = [['update', 'Update'], ['money', 'Money'], ['time', 'Time'], ['cats', 'Cats'], ['moods', 'Moods'], ['guests', 'Guests'], ['world', 'World'], ['view', 'View'], ['save', 'Save'], ['info', 'Info']];
+const TABS = [['update', 'Update'], ['money', 'Money'], ['time', 'Time'], ['cats', 'Cats'], ['capsules', 'Capsules'], ['moods', 'Moods'], ['guests', 'Guests'], ['world', 'World'], ['view', 'View'], ['save', 'Save'], ['info', 'Info']];
 const btn = (t, a, arg = '', c = 'white', dis = false) => `<button class="btn small ${c}" data-act="${a}" data-arg="${arg}" ${dis ? 'disabled' : ''}>${t}</button>`;
 const card = (t, h) => `<div class="card"><h3>${t}</h3>${h}</div>`;
 const toggle = (k, t, d = '') => `<button class="toggle ${G.flags[k] ? 'on' : ''}" data-act="flag" data-arg="${k}"><span>${t}${d ? `<small>${d}</small>` : ''}</span><i></i></button>`;
@@ -29,14 +30,17 @@ const pages = {
   money: () => card(`Coins: ${num(G.save.coins)}`, `<div class="tools">${[100, 1000, 10000, 100000].map((n) => btn(`+${num(n)}`, 'coins', n)).join('')}${btn('Zero', 'coins', 'zero')}</div>${setter('d-coins', 'Coins', Math.floor(G.save.coins), 'coins-set')}`)
     + card(`Hearts: ${num(G.save.hearts)}`, `<div class="tools">${[10, 100, 1000].map((n) => btn(`+${num(n)}`, 'hearts', n)).join('')}${btn('Zero', 'hearts', 'zero')}</div>${setter('d-hearts', 'Hearts', G.save.hearts, 'hearts-set')}`)
     + card(`Cozy level: ${level()} of ${MAX_LEVEL}`, `<div class="tools">${btn('-1', 'lvl', level() - 1)}${btn('+1', 'lvl-up')}${btn('10', 'lvl', 10)}${btn('Max', 'lvl', MAX_LEVEL)}</div><p class="muted" style="margin-top:.6rem">${G.save.xp} points, next level at ${xpFor(level() + 1)}</p>`)
-    + card('Rules', toggle('free', 'Everything is free', 'Coins and hearts are not spent') + toggle('noReq', 'Ignore level locks', 'Buy and attract anything at any level')),
+    + card('Rules', toggle('free', 'Everything is free', 'Coins and hearts are not spent') + toggle('noReq', 'Ignore level locks', 'Buy anything at any level')),
   time: () => card(`Speed: ${G.flags.paused ? 'paused' : `${G.flags.speed}x`}`, `<div class="tools">${[.25, 1, 2, 5, 20].map((n) => btn(`${n}x`, 'speed', n, !G.flags.paused && G.flags.speed === n ? 'green' : 'white')).join('')}</div>` + toggle('paused', 'Pause the game'))
     + card('Step', `<p class="muted" style="margin-bottom:.6rem">Runs the real simulation at once.</p><div class="tools">${[[1, '1 s'], [10, '10 s'], [60, '1 min'], [600, '10 min']].map(([n, t]) => btn(t, 'sim', n)).join('')}</div>`)
     + card('Time away', `<p class="muted" style="margin-bottom:.6rem">Pays what you would earn with the app closed.</p><div class="tools">${[[600, '10 min'], [3600, '1 hour'], [14400, '4 hours'], [86400, '1 day']].map(([n, t]) => btn(t, 'away', n)).join('')}</div>`),
   cats: () => card('Cat gallery', `<p class="muted" style="margin-bottom:.6rem">See every cat, and skip or delete them one by one.</p><button class="btn wide violet" data-act="open" data-arg="gallery">${img('gallery')}Gallery</button>`)
-    + card('Visitor at the door', `<p class="muted" style="margin-bottom:.6rem">${visitor.actor ? `${CATS[visitor.actor.cat].name} is waiting` : `Next check in ${Math.max(0, Math.round(visitor.wait))} s. ${CATS.filter((_, i) => catReady(i)).length} cats are ready to come.`}</p><div class="tools">${btn('Send next cat', 'visit-next', '', 'green')}${btn('Random cat', 'visit-rnd')}${btn('Send away', 'visit-end', '', 'white', !visitor.actor)}</div>`)
     + card('All cats', `<div class="tools">${btn('Bubbles on all', 'needs')}${btn('Max stars', 'love')}${btn('Unlock all', 'cats-all', '', 'green')}${btn('Remove all', 'cats-none')}${btn('Bring back deleted', 'cats-back', '', 'white', !Object.keys(G.save.deleted).length)}</div>`)
     + card(`Tap to add or remove (${Object.keys(G.save.cats).length}/${CATS.length - Object.keys(G.save.deleted).length})`, `<div class="minis">${CATS.map((c, i) => i in G.save.deleted ? '' : `<button class="${G.save.cats[i] ? 'on' : ''}" data-act="cat-flip" data-arg="${i}" aria-label="${c.name}"><img src="${catUri(i)}" alt=""></button>`).join('')}</div>`),
+  capsules: () => card(`Capsule level ${capsuleLevel()} (${G.save.capsules} opened)`, `<div class="tools">${[1, 3, 5, 8, MAX_CAPSULE_LEVEL].map((n) => btn(`Level ${n}`, 'cap-lvl', n, capsuleLevel() === n ? 'green' : 'white')).join('')}${btn('+1 opened', 'cap-add', 1)}</div>`)
+    + card('Open one for free', `<div class="tools">${CAPSULES.map((c) => btn(c.name, 'cap-free', c.id, 'yellow')).join('')}</div>`)
+    + card('Always find this rarity', `<div class="tools">${[['', 'Normal odds'], ...RARITIES.map((r, k) => [k, r.name])].map(([k, t]) => btn(t, 'cap-force', k, `${G.flags.rarity}` === `${k}` ? 'green' : 'white')).join('')}</div>`)
+    + card('Odds at this level', `<div class="oddtable"><span></span>${CAPSULES.map((c) => `<b>${c.name}</b>`).join('')}${RARITIES.map((r, k) => `<span>${r.name}</span>${CAPSULES.map((c) => `<span>${percent(pullOdds(c.id)[k])}</span>`).join('')}`).join('')}</div>`),
   moods: () => {
     const own = Object.keys(G.save.cats).map(Number); if (!own.includes(moodCat)) moodCat = own[0];
     const one = moodCat === undefined ? '<p class="muted">You have no cats.</p>' : `<div style="display:grid;grid-template-columns:3.6rem 1fr 3.6rem;align-items:center;justify-items:center;margin-bottom:.6rem"><button class="round" data-act="mood-cat" data-arg="-1" aria-label="Previous cat">‹</button><div style="text-align:center"><img style="height:7rem;margin:auto" src="${catUri(moodCat, G.flags.face || feeling(moodCat))}" alt=""><b>${CATS[moodCat].name}</b>: ${FEELINGS[feeling(moodCat)][0]}</div><button class="round" data-act="mood-cat" data-arg="1" aria-label="Next cat">›</button></div>
@@ -82,15 +86,14 @@ tool('sim', (n) => { const c = G.save.coins; simulate(+n); toast(`Simulated ${n}
 tool('away', (n) => { const o = offline(+n); if (o) welcome(o); else toast('Nothing earned'); });
 
 // cats
-tool('visit-next', () => { const i = nextCats()[0]; if (i === undefined) toast('You have every cat'); else { sendVisitor(i); closeSheet(); } });
-tool('visit-rnd', () => { const l = nextCats(); if (!l.length) toast('You have every cat'); else { sendVisitor(l[Math.floor(Math.random() * l.length)]); closeSheet(); } });
-tool('visit-end', dismissVisitor);
-tool('needs', () => { for (const r of Object.values(G.rooms)) for (const a of r.actors) if (a.type === 'cat' && !a.visitor) a.need = Math.random() < .4 ? 'fish' : 'heart'; toast('Every cat wants something'); });
+tool('cap-lvl', (n) => { G.save.capsules = capsulesFor(+n); }); tool('cap-add', () => { G.save.capsules++; }); tool('cap-force', (k) => { G.flags.rarity = k; });
+act('cap-free', freeCapsule);
+tool('needs', () => { for (const r of Object.values(G.rooms)) for (const a of r.actors) if (a.type === 'cat') a.need = Math.random() < .4 ? 'fish' : 'heart'; toast('Every cat wants something'); });
 tool('love', () => { for (const c of Object.values(G.save.cats)) c.love = Math.max(c.love, 200); });
-tool('cats-all', () => { for (const i of nextCats()) adopt(i, true); });
+tool('cats-all', () => { for (const i of missingCats()) adopt(i); });
 tool('cats-none', () => ask('Remove all cats?', 'Only Caramel stays.', 'Remove', () => { for (const i of Object.keys(G.save.cats)) if (+i) removeCat(+i); refresh(); }));
 tool('cats-back', () => { for (const i of Object.keys(G.save.deleted)) restoreCat(i); });
-tool('cat-flip', (i) => { if (G.save.cats[i]) removeCat(+i); else adopt(+i, true); });
+tool('cat-flip', (i) => { if (G.save.cats[i]) removeCat(+i); else adopt(+i); });
 
 // moods
 let moodCat = 0;

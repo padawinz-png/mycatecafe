@@ -1,13 +1,13 @@
 {
-  "versionCode": 10300,
-  "versionName": "1.3.0",
-  "file": "cat-puccino-club-1.3.0.apk",
-  "size": 251227,
-  "sha256": "5fb9cdb4bf694b2c85ffcd2a46d2bb155bb162e2dc2a827f0cfb5899eeb9ae9d",
+  "versionCode": 10400,
+  "versionName": "1.4.0",
+  "file": "cat-puccino-club-1.4.0.apk",
+  "size": 256632,
+  "sha256": "0a01491038868aa76e91536cc4ec3bb5b383f5a97f7f96e08ee0a5ad814e252e",
   "notes": [
-    "One cafe that grows, instead of separate rooms: make it wider or deeper on the Expand page",
-    "Up to 3 times as wide. Drag to look around, pinch to zoom",
-    "Everything from rooms you had is now in the big cafe",
-    "The gallery moved to the debug menu, under Cats"
+    "Cat capsules: new cats now come from bronze, silver and gold capsules",
+    "Every cat has a rarity, from common to legendary",
+    "Each capsule you open raises your capsule level, which improves the odds",
+    "Cats you already have stay with you"
   ]
 }

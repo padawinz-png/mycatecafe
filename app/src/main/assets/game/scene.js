@@ -1,5 +1,5 @@
 // Draws the current room on a canvas and handles touches on it.
-import { G, on, emit, canPlace, foot, doorOf, serve, careFor, visitor, brewTime, layoutChanged, faceOf, saved, tuckIn, pet } from './game.js';
+import { G, on, emit, canPlace, foot, doorOf, serve, careFor, brewTime, layoutChanged, faceOf, saved, tuckIn, pet } from './game.js';
 import { CATS, GUESTS, FURN, BARISTA, WALLPAPERS, FLOORS, START_COLS } from './data.js';
 import * as Art from './art.js';
 import { sfx } from './audio.js';
@@ -153,21 +153,20 @@ const iconSprite = (n) => sprite(`i:${n}`, Art.ICON[n], [0, 0, 100, 100], view.b
 /** Bubbles and numbers stay readable when the cafe is zoomed out. */
 const big = (T) => Math.max(T, view.base * .62);
 function bubbleOf(a) {
-  if (a.visitor) return a.state === 'walk' ? null : 'gift';
   if (a.type === 'cat') return a.pose === 'sleep' || a.state === 'walk' || a.state === 'hop' ? null : a.need === 'fish' ? 'fish' : a.need ? 'heart' : saved(a)?.energy < 28 && !(a.reactT > 0) ? 'zzz' : null;
   return a.state === 'order' || a.state === 'brew' || a.state === 'eat' ? a.order : null;
 }
 const bubblePos = (a) => ({ x: a.x, y: a.y - (a.lift || 0) - (a.type === 'guest' ? 2.35 : a.pose === 'sleep' || a.pose === 'loaf' ? 1.6 : 1.95) });
-/** Where the bubble is drawn, in tiles. Guests and visitors who are out of view get theirs at the edge of the screen. */
+/** Where the bubble is drawn, in tiles. Guests who are out of view get theirs at the edge of the screen. */
 function bubbleAt(a, T, seen) {
-  const p = bubblePos(a), k = big(T) / T, b = seen !== ALL && (a.type === 'guest' || a.visitor) ? seen : { x0: 0, x1: cafe().cols, y0: -WALL, y1: 99 };
+  const p = bubblePos(a), k = big(T) / T, b = seen !== ALL && a.type === 'guest' ? seen : { x0: 0, x1: cafe().cols, y0: -WALL, y1: 99 };
   return { x: Math.max(b.x0 + .45 * k, Math.min(b.x1 - .45 * k, p.x)), y: Math.max(b.y0 + .45 * k, Math.min(b.y1 - .6 * k, p.y)) };
 }
 function bubble(ctx, a, t, oy, seen) {
   const n = bubbleOf(a); if (!n || (a.state === 'eat')) return;
   const p = bubbleAt(a, t, seen), T = big(t), x = p.x * t, y = oy + p.y * t + Math.sin(a.anim * 3) * .03 * T, r = .37 * T;
   if (x < (seen.x0 - 1) * t || x > (seen.x1 + 1) * t) return;
-  ctx.lineWidth = .07 * T; ctx.strokeStyle = Art.INK; ctx.fillStyle = a.visitor ? '#fae3a4' : '#fffdf8'; ctx.lineJoin = 'round';
+  ctx.lineWidth = .07 * T; ctx.strokeStyle = Art.INK; ctx.fillStyle = '#fffdf8'; ctx.lineJoin = 'round';
   ctx.beginPath(); ctx.arc(x, y, r, Math.PI * .62, Math.PI * 2.38); ctx.lineTo(x, y + r * 1.45); ctx.closePath(); ctx.stroke(); ctx.fill();
   if (a.state === 'brew') { ctx.strokeStyle = '#8ccbbd'; ctx.lineWidth = .09 * T; ctx.beginPath(); ctx.arc(x, y, r * .84, -Math.PI / 2, -Math.PI / 2 + Math.PI * 2 * (1 - a.t / a.brew)); ctx.stroke(); }
   if (a.state === 'order' && a.t < 15) { ctx.strokeStyle = '#e8857a'; ctx.lineWidth = .06 * T; ctx.beginPath(); ctx.arc(x, y, r * .87, -Math.PI / 2, -Math.PI / 2 + Math.PI * 2 * a.t / 15); ctx.stroke(); }
@@ -280,11 +279,10 @@ function tap(p) {
   let hit = null, bd = .62 * big(T) / T;
   for (const a of live.actors) if (bubbleOf(a) && a.state !== 'eat') { const b = bubbleAt(a, T, seen), d = Math.hypot(b.x - p.x, b.y - p.y); if (d < bd) { bd = d; hit = a; } }
   if (!hit) { bd = .8; for (const a of live.actors) { const h = a.pose === 'sleep' || a.pose === 'loaf' ? .5 : a.type === 'guest' ? 1.1 : .75, d = Math.hypot(a.x - p.x, (a.y - (a.lift || 0) - h - p.y) * .8); if (d < bd) { bd = d; hit = a; } } }
-  emit('peek', hit?.type === 'cat' && !hit.visitor ? hit : null);
+  emit('peek', hit?.type === 'cat' ? hit : null);
   if (!hit) return;
   native.buzz();
-  if (hit.visitor) { sfx('meow'); emit('meet', hit.cat); }
-  else if (hit.type === 'guest') { if (serve(hit)) sfx('pop'); }
+  if (hit.type === 'guest') { if (serve(hit)) sfx('pop'); }
   else if (hit.need && bubbleOf(hit)) { if (careFor(hit)) sfx('heart'); }
   else if (bubbleOf(hit) === 'zzz') { if (tuckIn(hit)) sfx('heart'); }
   else if (hit.pose !== 'sleep') { pet(hit); sfx('meow'); }
@@ -330,4 +328,4 @@ export function edgeScroll(dt) {
   if (!view.dragging || !ptr?.e) return; const r = cv.getBoundingClientRect(), side = (at, a, b) => at > b - 34 ? 1 : at < a + 34 ? -1 : 0;
   const h = side(ptr.e.clientX, r.left, r.right), v = side(ptr.e.clientY, r.top, r.bottom); if (h || v) { view.x += h * dt * 260; view.y += v * dt * 260; clampView(); snapHeld(toRoom(ptr.e)); }
 }
-export { WALL, layoutChanged, doorOf, visitor, brewTime };
+export { WALL, layoutChanged, doorOf, brewTime };

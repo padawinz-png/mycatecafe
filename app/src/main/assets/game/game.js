@@ -1,8 +1,8 @@
 // Game state, rules and simulation. No drawing and no DOM in here.
-import { CATS, GUESTS, FURN, FURNITURE, RECIPES, RECIPE, UPGRADES, WALLPAPERS, FLOORS, START_COLS, START_ROWS, MAX_COLS, MAX_ROWS, GROW, catSpace, crowd, sizeLevel, xpFor, MAX_LEVEL, adoptCost, recipeUpCost, upgradeCost, growCost } from './data.js';
+import { CATS, GUESTS, FURN, FURNITURE, RECIPES, RECIPE, UPGRADES, WALLPAPERS, FLOORS, START_COLS, START_ROWS, MAX_COLS, MAX_ROWS, GROW, catSpace, crowd, sizeLevel, xpFor, MAX_LEVEL, CAPSULES, BASE_ODDS, MAX_CAPSULE_LEVEL, capsulesFor, levelLuck, DOUBLES, recipeUpCost, upgradeCost, growCost } from './data.js';
 import { native } from './native.js';
 
-export const G = { save: null, rooms: {}, flags: { speed: 1, paused: false, free: false, noReq: false, autoServe: false, grid: false, paths: false, boxes: false, fps: false, moods: false, freeze: false, face: '' }, editing: false, log: [] };
+export const G = { save: null, rooms: {}, flags: { speed: 1, paused: false, free: false, noReq: false, autoServe: false, grid: false, paths: false, boxes: false, fps: false, moods: false, freeze: false, face: '', rarity: '' }, editing: false, log: [] };
 
 const bus = {};
 export const on = (e, fn) => (bus[e] ||= []).push(fn);
@@ -25,7 +25,7 @@ export function newSave() {
       item('rugCat', 1, 3), item('stoolYellow', 1, 4), item('tableTeal', 2, 4), item('stoolPurple', 4, 4, true),
       item('plantPurple', 0, 2), item('bowlFood', 5, 6),
     ] } },
-    stash: {}, deleted: {}, reviewAt: 0, cats: { 0: { room: 'cafe', love: 0, mood: 75, energy: 85 } }, recipes: { espresso: 1 }, upgrades: {},
+    stash: {}, deleted: {}, reviewAt: 0, capsules: 0, cats: { 0: { room: 'cafe', love: 0, mood: 75, energy: 85 } }, recipes: { espresso: 1 }, upgrades: {},
     walls: ['rose'], floors: ['peach'], placed: ['counter', 'stoolYellow', 'stoolPurple', 'tableTeal', 'rugCat', 'plantPurple', 'bowlFood', 'window', 'menuBoard'],
     seenLevel: 1, tips: {}, settings: { sound: true, branch: 'main' }, stats: { served: 0, missed: 0, earned: 0, fed: 0, played: 0 }, time: Date.now(),
   };
@@ -69,6 +69,7 @@ export function parseSave(json) {
   // `deleted` maps a cat the player does not want to its saved record, or to null when it was never adopted.
   out.deleted = Object.fromEntries(Object.entries(out.deleted || {}).filter(([id]) => CATS[id] && !out.cats[id]));
   out.reviewAt = Math.max(0, Math.min(CATS.length, Math.floor(Number(out.reviewAt)) || 0));
+  out.capsules = Math.max(0, Math.floor(Number(out.capsules)) || 0); // capsules opened, since 1.4
   uid = 1;
   for (const r of Object.values(out.rooms)) for (const i of r.items) i.uid = uid++;
   return out;
@@ -81,7 +82,6 @@ export function loadGame(save) {
   G.rooms = {};
   for (const id of Object.keys(save.rooms)) G.rooms[id] = liveRoom(id);
   for (const [i, c] of Object.entries(save.cats)) if (c.room) spawnCat(c.room, +i);
-  visitor.wait = 20;
   emit('change'); emit('room');
 }
 export function boot() {
@@ -232,8 +232,8 @@ const loved = (a) => CATS[a.cat].loves.filter((id) => G.save.rooms[a.room].items
 
 // ---------------------------------------------------------------- mood and energy
 
-/** The saved cat behind an actor. Visitors and stress test copies have none. */
-export const saved = (a) => a.visitor || a.stress ? null : G.save.cats[a.cat];
+/** The saved cat behind an actor. Stress test copies have none. */
+export const saved = (a) => a.stress ? null : G.save.cats[a.cat];
 const SLEEPY = 32, TIRED = 15, RESTED = 94;
 const isBed = (a) => !!FURN[G.save.rooms[a.room].items.find((i) => i.uid === a.on)?.id]?.bed;
 const cheer = (c, n) => { if (c && !G.flags.freeze) c.mood = percent(c.mood + n, 60); };
@@ -335,7 +335,7 @@ function stepCat(a, room, dt) {
   const c = saved(a), energy = c ? c.energy : 80;
   if (c && !G.flags.freeze) live(a, c, dt);
   if (a.pose === 'sleep' && c) { if (G.flags.freeze ? a.t > 0 : c.energy < RESTED) return; a.pose = 'sit'; a.nap = false; a.happy = 1.6; a.t = rnd(2, 5); }
-  if (!a.visitor && !a.need && (a.needT -= dt) <= 0) a.need = Math.random() < .35 ? 'fish' : 'heart';
+  if (!a.need && (a.needT -= dt) <= 0) a.need = Math.random() < .35 ? 'fish' : 'heart';
   if (a.state === 'walk') {
     a.pose = 'walk';
     if (!walk(a, dt, energy < TIRED ? .65 : energy < SLEEPY ? .9 : 1.25)) return;
@@ -347,7 +347,6 @@ function stepCat(a, room, dt) {
     a.lift = a.to.lift * k + Math.sin(k * Math.PI) * .6; a.on = a.to.on; a.pose = 'sit';
     if (k === 1) { a.lift = a.to.lift; a.state = 'perch'; a.t = rnd(12, 30); a.goal = null; if (a.nap || (energy < 65 && isBed(a))) sleep(a); else a.pose = Math.random() < .5 ? 'loaf' : 'sit'; }
   } else if (a.t <= 0) {
-    if (a.visitor) { a.t = 3; return; }
     if (a.state === 'play') cheer(c, 7);
     if (energy < 10 || (energy < SLEEPY && Math.random() < .3)) { napTime(a); return; }
     if (a.state === 'perch') getDown(a);
@@ -428,29 +427,47 @@ export const catStars = (i) => Math.min(5, 1 + Math.floor(Math.sqrt((G.save.cats
 
 // ---------------------------------------------------------------- new cats
 
-export const visitor = { wait: 20, actor: null };
-export function catReady(i) { const d = CATS[i]; return !G.save.cats[i] && !isDeleted(i) && allows(d.level) && d.loves.every(owns); }
-export const nextCats = () => CATS.map((_, i) => i).filter((i) => !G.save.cats[i] && !isDeleted(i));
-export function sendVisitor(i) {
-  if (visitor.actor) dismissVisitor();
-  const roomId = G.save.room, a = spawnCat(roomId, i), door = doorOf(roomId);
-  Object.assign(a, { visitor: true, x: door.x + .5, y: door.y + 1.3, path: [{ x: door.x + .5, y: door.y + .8 }], state: 'walk', stay: 150 });
-  visitor.actor = a; log(`${CATS[i].name} is visiting`); emit('visitor', a);
-  return a;
-}
-export function dismissVisitor() { const a = visitor.actor; if (a) G.rooms[a.room].actors = G.rooms[a.room].actors.filter((o) => o !== a); visitor.actor = null; visitor.wait = 40; }
-export function adopt(i, freebie = false) {
-  const cost = freebie || G.flags.free ? 0 : adoptCost(CATS[i]);
-  if (G.save.cats[i] || isDeleted(i) || G.save.hearts < cost) return false;
-  G.save.hearts -= cost;
-  const roomId = [G.save.room, ...Object.keys(G.save.rooms)].find((id) => catsIn(id).length < roomCap(id)) || null;
-  G.save.cats[i] = { room: roomId, love: 0, mood: 80, energy: 90 };
-  if (visitor.actor?.cat === i) {
-    const a = visitor.actor; visitor.actor = null; visitor.wait = 25;
-    if (roomId === a.room) Object.assign(a, { visitor: false, happy: 4, t: 3 }); else { G.rooms[a.room].actors = G.rooms[a.room].actors.filter((o) => o !== a); if (roomId) spawnCat(roomId, i); }
-  } else if (roomId) spawnCat(roomId, i);
-  addXp(20); persist(); emit('change'); log(`Adopted ${CATS[i].name}`);
+export const missingCats = () => CATS.map((_, i) => i).filter((i) => !G.save.cats[i] && !isDeleted(i));
+/** Adds a cat to the player's cats. It comes to the cafe if there is space, and rests at home otherwise. */
+export function adopt(i) {
+  if (G.save.cats[i] || isDeleted(i)) return false;
+  const room = catsIn('cafe').length < roomCap('cafe') ? 'cafe' : null;
+  G.save.cats[i] = { room, love: 0, mood: 80, energy: 90 };
+  if (room) spawnCat(room, i).happy = 4;
+  addXp(20); persist(); emit('change'); log(`${CATS[i].name} moved in`);
   return true;
+}
+
+// ---------------------------------------------------------------- capsules
+
+/** Every opened capsule is one point of capsule level experience. */
+export function capsuleLevel(opened = G.save.capsules) { let l = 1; while (l < MAX_CAPSULE_LEVEL && opened >= capsulesFor(l + 1)) l++; return l; }
+const catsOf = (rarity) => CATS.map((_, i) => i).filter((i) => CATS[i].rarity === rarity && !isDeleted(i));
+/** The chance of each rarity, adding up to 1. A rarity without cats, because the player deleted them all, has no chance. */
+export function pullOdds(rank, lv = capsuleLevel()) {
+  const luck = CAPSULES.find((c) => c.id === rank).luck * levelLuck(lv);
+  const w = BASE_ODDS.map((n, r) => catsOf(r).length ? n * luck ** r : 0), all = w.reduce((a, b) => a + b, 0);
+  return w.map((n) => all ? n / all : 0);
+}
+function drawRarity(odds) {
+  let x = Math.random(), r = odds.findLastIndex((n) => n > 0);
+  for (let k = 0; k < odds.length; k++) { if (x < odds[k]) { r = k; break; } x -= odds[k]; }
+  return r;
+}
+/** Buys and opens capsules. Returns what was in them, or null when the player cannot pay or has deleted every cat. */
+export function openCapsules(rank, n = 1, currency = 'coins') {
+  const cost = CAPSULES.find((c) => c.id === rank)[currency] * n;
+  if (!pullOdds(rank).some((p) => p > 0)) return null;
+  if (!G.flags.free) { if (G.save[currency] < cost) return null; G.save[currency] -= cost; }
+  const was = capsuleLevel(), cats = [];
+  for (let k = 0; k < n; k++) {
+    const forced = G.flags.rarity, r = forced !== '' && catsOf(+forced).length ? +forced : drawRarity(pullOdds(rank)), i = pick(catsOf(r)), isNew = !G.save.cats[i];
+    if (isNew) adopt(i);
+    else { const d = DOUBLES[r]; G.save.cats[i].love += d.love; G.save.hearts += d.hearts; cheer(G.save.cats[i], 10); addXp(4); }
+    G.save.capsules++; cats.push({ i, rarity: r, isNew });
+  }
+  persist(); emit('change'); log(`Opened ${n} ${rank}: ${cats.map((c) => CATS[c.i].name + (c.isNew ? ' (new)' : '')).join(', ')}`);
+  return { cats, levelUp: capsuleLevel() > was ? capsuleLevel() : 0 };
 }
 export function setCatRoom(i, roomId) {
   const c = G.save.cats[i];
@@ -464,7 +481,6 @@ export const isDeleted = (i) => i in G.save.deleted;
 /** Takes a cat out of the game for this player. Its hearts and mood are kept in case it is brought back. */
 export function deleteCat(i) {
   if (isDeleted(i)) return false;
-  if (visitor.actor?.cat === +i) dismissVisitor();
   const c = G.save.cats[i] ? { ...G.save.cats[i] } : null;
   if (c) removeCat(i);
   G.save.deleted[i] = c; persist(); emit('change'); log(`Deleted ${CATS[i].name}`);
@@ -539,7 +555,5 @@ export function step(dt) {
     room.actors = room.actors.filter((a) => !a.gone);
   }
   if (!G.flags.freeze) for (const c of Object.values(G.save.cats)) if (!c.room) { c.energy = percent(c.energy + dt * .8, 80); c.mood += (65 - c.mood) * (1 - Math.exp(-dt / 180)); }
-  if (visitor.actor) { if ((visitor.actor.stay -= dt) <= 0) dismissVisitor(); }
-  else if ((visitor.wait -= dt) <= 0) { const r = CATS.map((_, i) => i).filter(catReady); if (r.length) sendVisitor(pick(r)); else visitor.wait = 8; }
 }
 export { FURNITURE, RECIPES, rnd, pick };

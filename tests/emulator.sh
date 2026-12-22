@@ -77,5 +77,6 @@ if [[ -n $old ]]; then
 fi
 tap "Edit"; sleep 3; shot 5-edit
 tap "Done"; sleep 1
-tap "Expand"; sleep 4; shot 6-map; crashes
+tap "Capsules"; sleep 3; shot 6-capsules; adb shell input keyevent BACK; sleep 1
+tap "Expand"; sleep 4; shot 7-expand; crashes
 echo "ALL GOOD"

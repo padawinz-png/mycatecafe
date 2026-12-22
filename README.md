@@ -1,6 +1,6 @@
 # Cat-puccino Club
 
-A cozy cat cafe game for Android. Serve guests, care for cats, arrange the furniture on a grid, attract 98 different cats and expand the cafe.
+A cozy cat cafe game for Android. Serve guests, care for cats, arrange the furniture on a grid, find 98 different cats in capsules and expand the cafe.
 
 ## Install
 
@@ -29,9 +29,13 @@ There is one cafe. It starts at 7 x 8 tiles, and the Expand page makes it two co
 
 Saves from before 1.3 can have several rooms. `joinRooms` in `game.js` puts them side by side in the one cafe.
 
+## Cat capsules
+
+New cats come from capsules. Every cat in `CATS` has a rarity. The odds of a pull are `BASE_ODDS`, with every step up in rarity multiplied by the luck of the capsule rank (`CAPSULES`) times the luck of the capsule level (`levelLuck`). Every opened capsule is one point towards the next level (`capsulesFor`). A cat the player already has gives love and hearts instead (`DOUBLES`). `pullOdds` in `game.js` is used both to draw and to show the odds, so they always match.
+
 ## Cat gallery
 
-The **Gallery** button in the debug menu, under Cats, opens every cat on one page. Cats from position `NEW_CATS` in `data.js` count as new. Deleting a cat only hides it in that player's save (`save.deleted`), and it can be brought back.
+The **Gallery** button in the debug menu, under Cats, opens every cat on one page. Cats from position `NEW_CATS` in `data.js` count as new. Deleting a cat only hides it in that player's save (`save.deleted`) and keeps it out of capsules, and it can be brought back.
 To remove a cat for everyone, do not take it out of `CATS`, because saves refer to positions in that list.
 
 ## Mood and energy

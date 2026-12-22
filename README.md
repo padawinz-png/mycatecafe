@@ -33,7 +33,7 @@ Saves from before 1.3 can have several rooms. `joinRooms` in `game.js` puts them
 
 New cats come from the capsule machine. The player buys bronze, silver or golden tokens (`TOKENS`), and one token gives one capsule. Every cat in `CATS` has a rarity. The odds of a pull are `BASE_ODDS`, with every step up in rarity multiplied by the luck of the token times the luck of the capsule level (`levelLuck`). Every opened capsule is one point towards the next level (`capsulesFor`). A cat the player already has gives love and hearts instead (`DOUBLES`). `pullOdds` in `game.js` is used both to draw and to show the odds, so they always match.
 
-The machine is drawn in `art-machine.js`. To change its design, replace that file and keep its exports: the comment at the top says which points the animation needs.
+The machine is drawn in layers in `art-machine.js`, so `capsules.js` and `style.css` can animate it: paying, turning the handle, and the capsule falling behind the flap. The comment at the top of the file says which layers and points the page needs.
 
 ## Cat gallery
 

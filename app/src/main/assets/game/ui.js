@@ -1,7 +1,7 @@
 // HUD, bottom bar, edit tray and the full screen sheets.
 import { G, on, emit, level, allows, afford, up, roomCap, catsIn, recipePrice, catStars, missingCats, owns, setCatRoom, growth, growCafe, tiles, spawnTime, buyRecipe, buyUpgrade, setStyle, placeNew, moveItem, storeItem, findSpot, canPlace, layoutChanged, persist, tipBonus, brewTime, decor, feeling, moodBonus, actorOf, isDeleted, deleteCat, restoreCat, careFor, pet, treat, tuckIn, wake } from './game.js';
 import { CATS, NEW_CATS, RARITIES, TOKENS, FEELINGS, FURN, FURNITURE, TABS, RECIPES, UPGRADES, WALLPAPERS, FLOORS, xpFor, recipeUpCost, upgradeCost } from './data.js';
-import { artUri, icon, furnUri, cat, MOODS, catPortrait, catHeadIcon, mysteryCat, MACHINE, machineBody, machineKnob, svg, uri } from './art.js';
+import { artUri, icon, furnUri, cat, MOODS, catPortrait, catHeadIcon, mysteryCat, MACHINE, machineAll, svg, uri } from './art.js';
 import { view, thumb, WALL, clampView, zoomToggle, zoomTo } from './scene.js';
 import { sfx } from './audio.js';
 import { native } from './native.js';
@@ -53,7 +53,7 @@ export function hud() {
   $('capsules').hidden = G.editing; $('capsules').classList.toggle('dot', (afford(TOKENS[0].coins) || Object.values(G.save.tokens).some((n) => n > 0)) && missingCats().length > 0);
 }
 $('bug').innerHTML = img('bug');
-$('capsules').innerHTML = `<img src="${artUri('machine', () => svg(MACHINE.box, `${machineBody()}<g transform="translate(${MACHINE.knob.join(' ')})">${machineKnob()}</g>`))}" alt="">Capsules`;
+$('capsules').innerHTML = `<img src="${artUri('machine', () => svg(MACHINE.box, machineAll()))}" alt="">Capsules`;
 act('zoom', zoomToggle);
 $('nav').innerHTML = [['cat', 'Cats', 'album'], ['cup', 'Menu', 'menu'], ['sofa', 'Edit', 'edit'], ['bag', 'Shop', 'shop'], ['map', 'Expand', 'expand']]
   .map(([i, t, a]) => a === 'edit' ? `<button class="main" data-act="edit"><span>${img(i)}</span>${t}</button>` : `<button data-act="open" data-arg="${a}">${img(i)}${t}</button>`).join('');

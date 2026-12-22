@@ -140,10 +140,13 @@ body.clean #hud, body.clean #bug, body.clean #zoom, body.clean #capsules, body.c
 #capsules { position: absolute; left: .7rem; bottom: .7rem; width: 6.6rem; padding: .5rem 0 .2rem; background: var(--paper); border: .2rem solid var(--ink); border-radius: 1.6rem; display: grid; justify-items: center; font-size: 1.15rem; font-weight: 800; line-height: 1.3; }
 #capsules img { height: 4.6rem; }
 #capsules.dot::after { content: ''; position: absolute; top: -.4rem; right: -.4rem; width: 1.2rem; height: 1.2rem; background: var(--green); border: .2rem solid var(--ink); border-radius: 50%; }
-.machine { flex: 1; min-height: 9rem; width: 100%; position: relative; } .machine > div { position: absolute; inset: 0; margin: auto; height: 100%; max-height: 26rem; } .machine .body { width: 100%; height: 100%; }
-.machine .knob, .machine .coin, .machine .out { position: absolute; translate: -50% -50%; }
-.running { flex: none; height: 36rem; } .running > div { max-height: none; }
-.running .knob { animation: knob .8s .65s ease-in-out both; } .running .coin { width: 17%; animation: coin .6s ease-in both; } .running .out { width: 21%; animation: out .45s 1.35s cubic-bezier(.3, 1.6, .6, 1) both; }
+.machine { flex: 1; min-height: 9rem; width: 100%; position: relative; } .machine > div { position: absolute; inset: 0; margin: auto; height: 100%; max-height: 33rem; }
+.machine .all { position: absolute; inset: 0; width: 100%; height: 100%; } .machine .knob, .machine .coin { position: absolute; translate: -50% -50%; }
+.window, .door { position: absolute; overflow: hidden; } .window img { width: 100%; height: 100%; } .door { border-radius: 1rem; } .door .out { position: absolute; height: 96%; bottom: 3%; translate: -50% 0; } .machine .flap { position: absolute; transform-origin: 50% 0; }
+/* Paying, turning the handle, and the capsule falling behind the flap. The machine comes closer for each. */
+.running { flex: none; height: 41rem; } .running > div { max-height: none; animation: closer calc(var(--pay) + 2.5s) ease-in-out both; transform-origin: 50% 78%; }
+.running .coin { width: 17%; animation: coin .95s ease-in-out both; } .running .knob { animation: crank 1.15s calc(var(--pay) + .05s) both; } .running .window img { animation: rattle .29s var(--pay) 4 linear; }
+.running .out { animation: fall .6s calc(var(--pay) + 1.15s + var(--k, 0) * .1s) both; } .running .flap { animation: flap .5s calc(var(--pay) + 1.9s) ease-out both; } .running .door { animation: leave .4s calc(var(--pay) + 2.1s) ease-in both; }
 .caplevel { display: flex; align-items: center; gap: .8rem; flex: none; margin: .7rem 0; font-size: 1.35rem; font-weight: 800; white-space: nowrap; }
 .ranks { display: grid; grid-template-columns: repeat(3, 1fr); gap: .7rem; flex: none; }
 .ranks button { background: var(--paper); border: .2rem solid var(--ink); border-radius: 1.5rem; padding: .5rem .3rem; display: grid; justify-items: center; font-size: 1.4rem; font-weight: 800; } .ranks button.on { background: #fae3a4; } .ranks img { width: 4rem; } .ranks button { position: relative; } .ranks .tag { position: absolute; top: .4rem; right: .4rem; height: 1.9rem; }
@@ -151,20 +154,34 @@ body.clean #hud, body.clean #bug, body.clean #zoom, body.clean #capsules, body.c
 .odds .rarity { height: 2rem; justify-content: center; } .odds .bar { height: 1.1rem; } .odds .bar i { background: var(--rarity); } .odds b { text-align: right; } .odds small { color: var(--muted); font-size: 1.15rem; font-weight: 600; text-align: right; }
 .buy { display: grid; grid-template-columns: 1fr 1fr; gap: .7rem; flex: none; } .buy .btn { padding: 0 .4rem; } .buy.three { grid-template-columns: auto 1fr 1.25fr 1fr; align-items: center; margin-bottom: .7rem; }
 .opening { flex: 1; min-height: 0; width: 100%; display: flex; flex-direction: column; align-items: center; justify-content: center; gap: 1rem; position: relative; text-align: center; }
-.opening .ball { position: relative; width: 17rem; height: 17rem; animation: drop .55s cubic-bezier(.3, 1.5, .6, 1) both; } .opening .ball img { position: absolute; inset: 0; width: 100%; animation: wiggle 1.5s .7s infinite; transform-origin: 50% 90%; }
+.opening .ball { position: relative; width: 18rem; height: 18rem; animation: rise .55s cubic-bezier(.3, 1.5, .6, 1) both; } .opening .ball img { position: absolute; inset: 0; width: 100%; animation: wiggle 1.5s .7s infinite; transform-origin: 50% 90%; }
 .show { position: relative; width: 26rem; height: 22rem; display: grid; place-items: center; }
-.show .rays { position: absolute; width: 38rem; animation: turn 24s linear infinite; } .show .new { position: relative; width: 23rem; animation: pop .5s .12s cubic-bezier(.3, 1.6, .5, 1) both; }
-.show .half { position: absolute; width: 17rem; animation: flyup .5s ease-out both; } .show .half.low { animation-name: flydown; }
+.show .rays { position: absolute; width: 38rem; animation: grow .45s .6s cubic-bezier(.3, 1.5, .5, 1) both, turn 24s 1.05s linear infinite; } .show .new { position: relative; width: 23rem; animation: pop .5s .66s cubic-bezier(.3, 1.6, .5, 1) both; }
+.show .shell { position: absolute; width: 18rem; height: 18rem; animation: shake .62s linear both; transform-origin: 50% 90%; } .show .half { position: absolute; inset: 0; width: 100%; animation: flyup .5s .62s ease-out both; } .show .half.low { animation-name: flydown; } .show .whole { position: absolute; inset: 0; width: 100%; animation: gone .01s .62s both; }
+.show .spark { position: absolute; width: 2.4rem; animation: spark .9s .64s ease-out both; }
+.after { animation: appear .3s 1s both; display: grid; justify-items: center; gap: 1rem; } .many .after { animation-delay: 2.1s; }
 .opening h2, .opening .rarity, .opening p { position: relative; } .opening h2 { font-size: 2.6rem; } .opening .rarity { font-size: 1.5rem; height: 2.7rem; }
 .tag.fresh { background: var(--green); }
-.haul { display: grid; grid-template-columns: repeat(3, 1fr); gap: .7rem; width: 100%; } .haul div { position: relative; background: var(--rarity); border: .2rem solid var(--ink); border-radius: 1.4rem; padding: .9rem .2rem .3rem; font-size: 1.2rem; font-weight: 800; animation: pop .35s both; } .haul div:last-child { grid-column: 2; } .haul img { width: 86%; margin: 0 auto; } .haul .tag { position: absolute; top: -.7rem; right: -.3rem; height: 1.9rem; }
-@keyframes drop { from { transform: translateY(-40rem); } }
+.haul { display: grid; grid-template-columns: repeat(3, 1fr); gap: .7rem; width: 100%; } .haul { position: relative; } .haul > div { position: relative; } .haul > div:last-child { grid-column: 2; }
+.haul .got { background: var(--rarity); border: .2rem solid var(--ink); border-radius: 1.4rem; padding: .9rem .2rem .3rem; font-size: 1.2rem; font-weight: 800; animation: pop .4s calc(.5s + var(--k) * .16s) cubic-bezier(.3, 1.6, .5, 1) both; }
+.haul .cover { position: absolute; inset: 0; display: grid; place-items: center; animation: uncover .4s calc(.3s + var(--k) * .16s) ease-in both; } .haul .cover img { width: 70%; } .haul .got > img { width: 86%; margin: 0 auto; } .haul .tag { position: absolute; top: -.7rem; right: -.3rem; height: 1.9rem; }
 @keyframes wiggle { 0%, 60%, 100% { transform: rotate(0); } 10%, 30% { transform: rotate(-9deg); } 20%, 40% { transform: rotate(9deg); } }
 @keyframes pop { from { transform: scale(.2); opacity: 0; } }
 @keyframes turn { to { transform: rotate(360deg); } }
 @keyframes flyup { to { transform: translate(-6rem, -20rem) rotate(-50deg); opacity: 0; } }
 @keyframes flydown { to { transform: translate(5rem, 18rem) rotate(40deg); opacity: 0; } }
 .oddtable { display: grid; grid-template-columns: 1.4fr repeat(3, 1fr); gap: .2rem .6rem; font-size: 1.25rem; font-weight: 600; } .oddtable > :not(:nth-child(4n + 1)) { text-align: right; }
-@keyframes knob { to { transform: rotate(360deg); } }
-@keyframes coin { 0% { transform: translate(-9rem, -13rem) rotate(-200deg) scale(1.7); } 75% { transform: none; opacity: 1; } 100% { transform: scale(1, .08); opacity: 0; } }
-@keyframes out { from { transform: translateY(-3rem) scale(.3); opacity: 0; } }
+@keyframes gone { to { visibility: hidden; } }
+@keyframes rise { from { transform: translateY(14rem) scale(.25); } }
+@keyframes appear { from { opacity: 0; transform: translateY(1rem); } }
+@keyframes grow { from { transform: scale(0); } }
+@keyframes closer { 0%, 100% { transform: none; } 12%, 25% { transform: scale(1.22) translateX(-5%); } 38%, 55% { transform: scale(1.08); } 68%, 100% { transform: scale(1.3) translateY(-4%); } }
+@keyframes coin { 0% { transform: translate(6rem, 16rem) rotate(-160deg) scale(1.6); opacity: 0; } 15% { opacity: 1; } 55% { transform: translate(0, 0) scale(1.05); } 74% { transform: scale(.14, .95); opacity: 1; } 100% { transform: scale(.05, .6); opacity: 0; } }
+@keyframes crank { 0% { transform: rotate(0); } 20% { transform: rotate(80deg); } 25% { transform: rotate(74deg); } 45% { transform: rotate(170deg); } 50% { transform: rotate(164deg); } 70% { transform: rotate(260deg); } 75% { transform: rotate(254deg); } 100% { transform: rotate(360deg); } }
+@keyframes rattle { 25% { transform: translate(1.5%, -1.2%) rotate(.6deg); } 75% { transform: translate(-1.5%, .4%) rotate(-.6deg); } }
+@keyframes fall { 0% { transform: translateY(-130%) rotate(-120deg); } 45% { transform: none; } 65% { transform: translateY(-28%) rotate(14deg); } 85% { transform: none; } 93% { transform: translateY(-7%); } 100% { transform: none; } }
+@keyframes flap { 60% { transform: scaleY(-.35); } 100% { transform: scaleY(-.25); } }
+@keyframes leave { to { transform: translateY(1.5rem) scale(1.12); opacity: 0; } }
+@keyframes shake { 0%, 100% { transform: rotate(0); } 15%, 45%, 75% { transform: rotate(-11deg) scale(1.04); } 30%, 60%, 90% { transform: rotate(11deg) scale(1.08); } }
+@keyframes spark { 0% { transform: rotate(var(--a)) translateY(0) scale(.2); opacity: 1; } 70% { opacity: 1; } 100% { transform: rotate(var(--a)) translateY(calc(var(--d) * -1)) scale(1); opacity: 0; } }
+@keyframes uncover { 40% { transform: scale(1.12); opacity: 1; } 100% { transform: scale(1.5); opacity: 0; visibility: hidden; } }

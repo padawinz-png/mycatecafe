@@ -1,12 +1,12 @@
 {
-  "versionCode": 10500,
-  "versionName": "1.5.0",
-  "file": "cat-puccino-club-1.5.0.apk",
-  "size": 258716,
-  "sha256": "4a0c34583f7227c2f7eefe3e5caecf8fcdec92a8989d452ad2066431beb44981",
+  "versionCode": 10600,
+  "versionName": "1.6.0",
+  "file": "cat-puccino-club-1.6.0.apk",
+  "size": 261284,
+  "sha256": "00479e41384e6ea6daad8e4ac8f80b9c12056b115f163b22e77728ed4f3ea0e4",
   "notes": [
-    "Bronze, silver and golden tokens for the capsule machine",
-    "Buy tokens, keep them, and put them into the machine to get a capsule",
-    "Watch the token go in, the knob turn and the capsule drop"
+    "A new capsule machine: the classic gashapon",
+    "Watch your token go in, the handle turn and the capsule drop behind the flap",
+    "Capsules shake and burst open to show your cat, one by one when you open 10"
   ]
 }

@@ -8,12 +8,14 @@ import android.content.Context
 import android.graphics.Color
 import android.os.Build
 import android.os.Bundle
+import android.os.SystemClock
 import android.os.VibrationEffect
 import android.os.Vibrator
 import android.util.Log
 import android.view.WindowManager
 import android.webkit.ConsoleMessage
 import android.webkit.JavascriptInterface
+import android.webkit.RenderProcessGoneDetail
 import android.webkit.WebChromeClient
 import android.webkit.WebResourceRequest
 import android.webkit.WebResourceResponse
@@ -96,6 +98,15 @@ class MainActivity : Activity() {
 
     /** Serves the bundled game from a private https origin and blocks everything else, so no outside page can reach the bridge. */
     private inner class AssetClient : WebViewClient() {
+        /** Android may stop the page's process to free memory. Start the screen again instead of closing the app; the save is already stored. */
+        override fun onRenderProcessGone(view: WebView, detail: RenderProcessGoneDetail): Boolean {
+            Log.w("Game", "Page process ended, crashed=${detail.didCrash()}")
+            val now = SystemClock.elapsedRealtime()
+            if (now - lastRestart < 30_000) finish() else recreate()
+            lastRestart = now
+            return true
+        }
+
         override fun shouldOverrideUrlLoading(view: WebView, request: WebResourceRequest) = !request.url.toString().startsWith("$ORIGIN/")
 
         override fun shouldInterceptRequest(view: WebView, request: WebResourceRequest): WebResourceResponse? {
@@ -144,5 +155,8 @@ class MainActivity : Activity() {
         }
     }
 
-    private companion object { const val ORIGIN = "https://game.catpuccino.invalid" }
+    private companion object {
+        const val ORIGIN = "https://game.catpuccino.invalid"
+        var lastRestart = -30_000L
+    }
 }

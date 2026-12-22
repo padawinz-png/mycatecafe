@@ -9,7 +9,7 @@ export const on = (e, fn) => (bus[e] ||= []).push(fn);
 export const emit = (e, d) => (bus[e] || []).forEach((fn) => fn(d));
 const rnd = (a, b) => a + Math.random() * (b - a);
 const pick = (a) => a[Math.floor(Math.random() * a.length)];
-export function log(msg) { G.log.push(`${new Date().toLocaleTimeString('en-GB')} ${msg}`); if (G.log.length > 200) G.log.shift(); }
+export function log(msg) { console.log(msg); G.log.push(`${new Date().toLocaleTimeString('en-GB')} ${msg}`); if (G.log.length > 200) G.log.shift(); }
 
 // ---------------------------------------------------------------- save data
 

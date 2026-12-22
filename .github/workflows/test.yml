@@ -1,0 +1,48 @@
+name: Test
+on:
+  push:
+    branches: ['claude/**']
+  pull_request:
+permissions:
+  contents: read
+concurrency:
+  group: ${{ github.workflow }}-${{ github.head_ref || github.ref_name }}
+  cancel-in-progress: true
+jobs:
+  browser:
+    runs-on: ubuntu-latest
+    timeout-minutes: 10
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+      - run: npm i --no-save playwright
+      - run: node tests/play.js
+        env: { CHANNEL: chrome }
+  emulator:
+    runs-on: ubuntu-latest
+    timeout-minutes: 25
+    env:
+      BRANCH: ${{ github.head_ref || github.ref_name }}
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+      - name: Get the published APK to update from
+        run: |
+          if git fetch --depth 1 origin main 2>/dev/null && file=$(git ls-tree --name-only FETCH_HEAD dist/ | grep '\.apk$'); then
+            [ "$file" = "$(ls dist/*.apk)" ] || git show "FETCH_HEAD:$file" > previous.apk
+          fi
+          [ -f previous.apk ] || cp tests/previous.apk previous.apk 2>/dev/null || true
+          ls -l previous.apk dist || true
+      - name: Turn on hardware acceleration
+        run: |
+          echo 'KERNEL=="kvm", GROUP="kvm", MODE="0666", OPTIONS+="static_node=kvm"' | sudo tee /etc/udev/rules.d/99-kvm4all.rules
+          sudo udevadm control --reload-rules && sudo udevadm trigger --name-match=kvm
+      - uses: ReactiveCircus/android-emulator-runner@c9c93e6ba9c4194322e114c40970d5983d9a07cc # v2.38.0
+        with:
+          api-level: 34
+          target: google_apis
+          arch: x86_64
+          profile: pixel_6
+          disable-animations: true
+          script: tests/emulator.sh "$([ -f previous.apk ] && echo previous.apk)" "$BRANCH"
+      - uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7.0.2
+        if: always()
+        with: { name: screenshots, path: shots }

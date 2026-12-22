@@ -1,14 +1,15 @@
 // The debug menu: updates plus every tool needed to test the game.
-import { G, emit, level, setLevel, addXp, persist, loadGame, newSave, parseSave, offline, spawnGuest, sendVisitor, dismissVisitor, nextCats, adopt, removeCat, buyRoom, catReady, log, layoutChanged, visitor, spawnCat, guestSeats, decor } from './game.js';
-import { CATS, FURNITURE, RECIPES, UPGRADES, WALLPAPERS, FLOORS, ROOMS, ROOM, MAX_LEVEL, xpFor } from './data.js';
-import { $, act, addSheet, head, title, refresh, toast, ask, num, esc, catUri, img, closeSheet, setUpdateWaiting, welcome, sheetOpen } from './ui.js';
+import { G, emit, level, setLevel, addXp, persist, loadGame, newSave, parseSave, offline, spawnGuest, sendVisitor, dismissVisitor, nextCats, adopt, removeCat, buyRoom, catReady, log, layoutChanged, visitor, spawnCat, guestSeats, decor, feeling, actorOf, tuckIn, wake, playNow } from './game.js';
+import { CATS, FEELINGS, FURNITURE, RECIPES, UPGRADES, WALLPAPERS, FLOORS, ROOMS, ROOM, MAX_LEVEL, xpFor } from './data.js';
+import { $, act, addSheet, head, title, refresh, toast, ask, num, esc, catUri, meters, img, closeSheet, setUpdateWaiting, welcome, sheetOpen } from './ui.js';
 import { clearSprites, spriteCount, resize } from './scene.js';
+import { MOODS } from './art.js';
 import { native } from './native.js';
 
 const APP = native.info();
 let tab = 'update', upd = { state: 'idle' };
 export const perf = { fps: 0, ms: 0 };
-const TABS = [['update', 'Update'], ['money', 'Money'], ['time', 'Time'], ['cats', 'Cats'], ['guests', 'Guests'], ['world', 'World'], ['view', 'View'], ['save', 'Save'], ['info', 'Info']];
+const TABS = [['update', 'Update'], ['money', 'Money'], ['time', 'Time'], ['cats', 'Cats'], ['moods', 'Moods'], ['guests', 'Guests'], ['world', 'World'], ['view', 'View'], ['save', 'Save'], ['info', 'Info']];
 const btn = (t, a, arg = '', c = 'white', dis = false) => `<button class="btn small ${c}" data-act="${a}" data-arg="${arg}" ${dis ? 'disabled' : ''}>${t}</button>`;
 const card = (t, h) => `<div class="card"><h3>${t}</h3>${h}</div>`;
 const toggle = (k, t, d = '') => `<button class="toggle ${G.flags[k] ? 'on' : ''}" data-act="flag" data-arg="${k}"><span>${t}${d ? `<small>${d}</small>` : ''}</span><i></i></button>`;
@@ -35,6 +36,15 @@ const pages = {
   cats: () => card('Visitor at the door', `<p class="muted" style="margin-bottom:.6rem">${visitor.actor ? `${CATS[visitor.actor.cat].name} is waiting` : `Next check in ${Math.max(0, Math.round(visitor.wait))} s. ${CATS.filter((_, i) => catReady(i)).length} cats are ready to come.`}</p><div class="tools">${btn('Send next cat', 'visit-next', '', 'green')}${btn('Random cat', 'visit-rnd')}${btn('Send away', 'visit-end', '', 'white', !visitor.actor)}</div>`)
     + card('All cats', `<div class="tools">${btn('Bubbles on all', 'needs')}${btn('Max stars', 'love')}${btn('Unlock all', 'cats-all', '', 'green')}${btn('Remove all', 'cats-none')}</div>`)
     + card(`Tap to add or remove (${Object.keys(G.save.cats).length}/${CATS.length})`, `<div class="minis">${CATS.map((c, i) => `<button class="${G.save.cats[i] ? 'on' : ''}" data-act="cat-flip" data-arg="${i}" aria-label="${c.name}"><img src="${catUri(i)}" alt=""></button>`).join('')}</div>`),
+  moods: () => {
+    const own = Object.keys(G.save.cats).map(Number); if (!own.includes(moodCat)) moodCat = own[0];
+    const one = moodCat === undefined ? '<p class="muted">You have no cats.</p>' : `<div style="display:grid;grid-template-columns:3.6rem 1fr 3.6rem;align-items:center;justify-items:center;margin-bottom:.6rem"><button class="round" data-act="mood-cat" data-arg="-1" aria-label="Previous cat">‹</button><div style="text-align:center"><img style="height:7rem;margin:auto" src="${catUri(moodCat, G.flags.face || feeling(moodCat))}" alt=""><b>${CATS[moodCat].name}</b>: ${FEELINGS[feeling(moodCat)][0]}</div><button class="round" data-act="mood-cat" data-arg="1" aria-label="Next cat">›</button></div>
+      ${['mood', 'energy'].map((k) => `<div class="inline"><input type="range" id="d-${k}" min="0" max="100" value="${Math.round(G.save.cats[moodCat][k])}" aria-label="${k}"><b>${k === 'mood' ? 'Mood' : 'Energy'} ${Math.round(G.save.cats[moodCat][k])}</b></div>`).join('')}
+      <div class="tools" style="margin-top:.7rem">${btn('Make hungry', 'mood-do', 'fish')}${btn('Nap now', 'mood-do', 'nap')}${btn('Wake up', 'mood-do', 'wake')}${btn('Play', 'mood-do', 'play')}</div>`;
+    return card('One cat', one)
+      + card('Every cat', `<div class="tools">${[['Mood 0', 'mood:0'], ['Mood 50', 'mood:50'], ['Mood 100', 'mood:100'], ['Energy 0', 'energy:0'], ['Energy 25', 'energy:25'], ['Energy 100', 'energy:100']].map(([t, a]) => btn(t, 'mood-all', a)).join('')}</div>` + toggle('freeze', 'Freeze mood and energy', 'The bars stop changing by themselves') + toggle('moods', 'Show bars in the cafe', 'Coral is mood, yellow is energy'))
+      + card('Force a face', `<p class="muted" style="margin-bottom:.6rem">Every awake cat shows this face, so you can check the drawings.</p><div class="minis faces">${['', ...MOODS].map((m) => `<button class="${G.flags.face === m ? 'on' : ''}" data-act="face" data-arg="${m}"><img src="${catUri(moodCat ?? 0, m || 'neutral')}" alt="">${m ? FEELINGS[m][0] : 'Automatic'}</button>`).join('')}</div>`);
+  },
   guests: () => card('Guests', `<p class="muted" style="margin-bottom:.6rem">${ROOM[G.save.room].name}: ${G.rooms[G.save.room].actors.filter((a) => a.type === 'guest').length} guests, ${guestSeats(G.save.room).length} usable seats. A seat counts when it touches a table.</p><div class="tools">${btn('Send one', 'guest', 1, 'green')}${btn('Fill all seats', 'guest', 40)}${btn('Send home', 'guest-clear')}</div>`)
     + card('Orders', toggle('autoServe', 'Serve orders by itself')) + card('Menu', `<div class="tools">${btn('Unlock all recipes', 'recipes')}${btn('Max upgrades', 'ups')}${btn('Reset both', 'ups-reset')}</div>`),
   world: () => card('Rooms', `<div class="tools">${ROOMS.map((r) => btn(r.name, 'room-get', r.id, G.save.rooms[r.id] ? 'green' : 'white', !!G.save.rooms[r.id])).join('')}${btn('Unlock all', 'room-get', 'all', 'violet')}</div>`)
@@ -80,6 +90,20 @@ tool('love', () => { for (const c of Object.values(G.save.cats)) c.love = Math.m
 tool('cats-all', () => { for (const i of nextCats()) adopt(i, true); });
 tool('cats-none', () => ask('Remove all cats?', 'Only Caramel stays.', 'Remove', () => { for (const i of Object.keys(G.save.cats)) if (+i) removeCat(+i); refresh(); }));
 tool('cat-flip', (i) => { if (G.save.cats[i]) removeCat(+i); else adopt(+i, true); });
+
+// moods
+let moodCat = 0;
+tool('mood-cat', (d) => { const own = Object.keys(G.save.cats).map(Number); moodCat = own[(own.indexOf(moodCat) + +d + own.length) % own.length]; });
+document.addEventListener('change', (e) => { const k = { 'd-mood': 'mood', 'd-energy': 'energy' }[e.target.id]; if (!k) return; G.save.cats[moodCat][k] = +e.target.value; persist(); refresh(); });
+tool('mood-all', (a) => { const [k, n] = a.split(':'); for (const c of Object.values(G.save.cats)) c[k] = +n; toast(`Every cat now has ${k} ${n}`); });
+tool('face', (m) => { G.flags.face = m; });
+tool('mood-do', (what) => {
+  const a = actorOf(moodCat); if (!a) { toast('This cat rests at home. Move it to a room first.'); return; }
+  if (what === 'fish') { wake(a); a.need = 'fish'; a.needAge = 0; }
+  else if (what === 'nap') { G.save.cats[moodCat].energy = Math.min(G.save.cats[moodCat].energy, 60); tuckIn(a); }
+  else if (what === 'wake') { if (!wake(a)) toast('This cat is awake'); }
+  else if (!playNow(a)) toast('Place a toy in this room, such as a yarn basket');
+});
 
 // guests
 tool('guest', (n) => { let k = 0; if (!ROOM[G.save.room].guests) { toast(`Guests do not visit the ${ROOM[G.save.room].name}`); return; } while (k < +n && spawnGuest(G.save.room)) k++; toast(k ? `${k} guest${k > 1 ? 's' : ''} on the way` : 'No free seat next to a table'); });

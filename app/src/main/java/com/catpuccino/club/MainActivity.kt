@@ -41,7 +41,7 @@ class MainActivity : Activity() {
         super.onCreate(state)
         updater = Updater(this) { send("update", it) }
         web = WebView(this).apply {
-            setBackgroundColor(Color.rgb(0xC9, 0xA5, 0xF5))
+            setBackgroundColor(Color.rgb(0xFB, 0xF1, 0xDE))
             settings.javaScriptEnabled = true
             settings.domStorageEnabled = true
             settings.mediaPlaybackRequiresUserGesture = false

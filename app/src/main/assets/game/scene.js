@@ -1,5 +1,5 @@
 // Draws the current room on a canvas and handles touches on it.
-import { G, on, emit, canPlace, foot, doorOf, serve, careFor, visitor, brewTime, layoutChanged } from './game.js';
+import { G, on, emit, canPlace, foot, doorOf, serve, careFor, visitor, brewTime, layoutChanged, faceOf, saved, tuckIn, pet } from './game.js';
 import { CATS, GUESTS, FURN, BARISTA, WALLPAPERS, FLOORS, COLS } from './data.js';
 import * as Art from './art.js';
 import { sfx } from './audio.js';
@@ -14,40 +14,39 @@ let floats = [];
 
 const sprites = new Map();
 /** Returns a canvas once the SVG has been decoded, or null while it loads. Sprites are drawn at the exact size they are shown. */
-function sprite(key, draw, box, px = view.tile * view.dpr, sticker = false) {
-  const k = `${key}@${Math.round(px)}${sticker ? 's' : ''}`;
+function sprite(key, draw, box, px = view.tile * view.dpr) {
+  const k = `${key}@${Math.round(px)}`;
   let e = sprites.get(k);
   if (!e) {
-    e = { ready: null }; sprites.set(k, e);
+    if (sprites.size > 260) trim();
+    e = { ready: null, used: 0 }; sprites.set(k, e);
     const img = new Image();
     img.onload = () => {
-      const pad = sticker ? Math.ceil(px * .07) : 0, c = document.createElement('canvas'), s = px / 100, w = Math.ceil(box[2] * s), h = Math.ceil(box[3] * s);
-      c.width = w + pad * 2; c.height = h + pad * 2; const x = c.getContext('2d');
-      if (sticker) {
-        for (let i = 0; i < 20; i++) { const a = i / 20 * Math.PI * 2; x.drawImage(img, pad + Math.cos(a) * pad, pad + Math.sin(a) * pad, w, h); }
-        x.globalCompositeOperation = 'source-in'; x.fillStyle = '#fff'; x.fillRect(0, 0, c.width, c.height); x.globalCompositeOperation = 'source-over';
-      }
-      x.drawImage(img, pad, pad, w, h); c.pad = pad; e.ready = c;
+      const c = document.createElement('canvas'), s = px / 100;
+      c.width = Math.ceil(box[2] * s); c.height = Math.ceil(box[3] * s); c.getContext('2d').drawImage(img, 0, 0, c.width, c.height); e.ready = c;
     };
     img.onerror = () => { throw new Error(`Art failed to load: ${key}`); };
     img.src = Art.uri(draw());
   }
+  e.used = performance.now();
   return e.ready;
 }
+/** Every cat has many faces, so pictures that were not needed for a while are dropped. */
+function trim() { const old = performance.now() - 15000; for (const [k, e] of sprites) if (e.used < old) sprites.delete(k); }
 export const clearSprites = () => { sprites.clear(); backdrops.clear(); };
 export const spriteCount = () => sprites.size;
 
 function blit(ctx, spr, box, x, y, tile, { flip = false, squash = 1, rot = 0, axis = 0 } = {}) {
   if (!spr) return;
-  const s = tile / 100, pad = spr.pad / view.dpr;
+  const s = tile / 100;
   ctx.save(); ctx.translate(x + axis, y);
   if (flip) ctx.scale(-1, 1);
   if (rot) ctx.rotate(rot);
   if (squash !== 1) ctx.scale(2 - squash, squash);
-  ctx.drawImage(spr, box[0] * s - axis - pad, box[1] * s - pad, box[2] * s + pad * 2, box[3] * s + pad * 2);
+  ctx.drawImage(spr, box[0] * s - axis, box[1] * s, box[2] * s, box[3] * s);
   ctx.restore();
 }
-const furnSprite = (id, px, st) => sprite(`f:${id}`, () => Art.furniture(id), Art.furnBox(id), px, st);
+const furnSprite = (id, px) => sprite(`f:${id}`, () => Art.furniture(id), Art.furnBox(id), px);
 
 // ---------------------------------------------------------------- room backdrop
 
@@ -59,24 +58,31 @@ function backdrop(room, tile, dpr) {
   const c = document.createElement('canvas'); c.width = Math.ceil(COLS * px); c.height = Math.ceil((room.rows + WALL) * px);
   const x = c.getContext('2d'); x.scale(px / 100, px / 100);
   const w = WALLPAPERS.find((i) => i.id === room.wall), f = FLOORS.find((i) => i.id === room.floor), H = WALL * 100, W = COLS * 100;
+  x.lineCap = x.lineJoin = 'round';
   x.fillStyle = w.a; x.fillRect(0, 0, W, H); x.fillStyle = w.b;
   if (w.kind === 'stripe') for (let i = 0; i < W; i += 80) x.fillRect(i, 0, 40, H);
-  else if (w.kind === 'dot') for (let j = 0; j < 5; j++) for (let i = 0; i < 16; i++) { x.beginPath(); x.arc(i * 50 + (j % 2) * 25, j * 34 + 16, 7, 0, 7); x.fill(); }
+  else if (w.kind === 'dot') for (let j = 0; j < 5; j++) for (let i = 0; i < 16; i++) { x.beginPath(); x.arc(i * 50 + (j % 2) * 25, j * 34 + 16, 6, 0, 7); x.fill(); }
   else if (w.kind === 'cloud') for (const [i, j, k] of [[90, 60, 1], [330, 100, 1.2], [560, 50, 1], [220, 30, .7], [660, 120, .8]]) { x.beginPath(); x.ellipse(i, j, 44 * k, 15 * k, 0, 0, 7); x.ellipse(i - 10 * k, j - 12 * k, 20 * k, 16 * k, 0, 0, 7); x.ellipse(i + 14 * k, j - 9 * k, 16 * k, 13 * k, 0, 0, 7); x.fill(); }
-  else if (w.kind === 'heart') for (let j = 0; j < 4; j++) for (let i = 0; i < 12; i++) { x.save(); x.translate(i * 70 + (j % 2) * 35, j * 44 + 24); x.scale(.7, .7); x.fill(new Path2D('M0,16 C-30,-4 -18,-24 -6,-18 Q-1,-16 0,-10 Q1,-16 6,-18 C18,-24 30,-4 0,16Z')); x.restore(); }
+  else if (w.kind === 'heart') for (let j = 0; j < 4; j++) for (let i = 0; i < 12; i++) { x.save(); x.translate(i * 70 + (j % 2) * 35, j * 44 + 24); x.scale(.6, .6); x.fill(new Path2D('M0,16 C-30,-4 -18,-24 -6,-18 Q-1,-16 0,-10 Q1,-16 6,-18 C18,-24 30,-4 0,16Z')); x.restore(); }
   else if (w.kind === 'hedge') for (let j = 0; j < 5; j++) for (let i = 0; i < 15; i++) { x.beginPath(); x.arc(i * 52 + (j % 2) * 26, j * 40 + 26, 20, Math.PI, 0); x.fill(); }
-  else if (w.kind === 'star') for (let i = 0; i < 26; i++) x.fill(new Path2D(starPath((i * 137) % W, (i * 61) % 150 + 8, 5 + (i % 3) * 3)));
-  x.lineWidth = 7; x.strokeStyle = Art.INK;
-  x.fillStyle = w.base; x.fillRect(-10, H - 58, W + 20, 58); x.beginPath(); x.moveTo(0, H - 58); x.lineTo(W, H - 58); x.stroke();
-  for (let r = 0; r < room.rows; r++) for (let i = 0; i < COLS; i++) {
-    x.fillStyle = (r + i) % 2 ? f.b : f.a; x.fillRect(i * 100, H + r * 100, 101, 101);
-    if ((r * 3 + i * 5) % 7 === 0) { x.save(); x.translate(i * 100 + 50, H + r * 100 + 52); x.fillStyle = f.deco; x.globalAlpha = .55; for (const [a, b, q] of [[0, 6, 9], [-11, -3, 4], [-4, -10, 4], [4, -10, 4], [11, -3, 4]]) { x.beginPath(); x.arc(a, b, q, 0, 7); x.fill(); } x.restore(); }
-  }
-  x.fillStyle = 'rgba(91,42,76,.1)'; x.fillRect(0, H, W, 16);
-  x.lineWidth = 5; x.beginPath(); x.moveTo(0, H); x.lineTo(W, H); x.stroke();
+  else if (w.kind === 'star') for (let i = 0; i < 26; i++) x.fill(new Path2D(starPath((i * 137) % W, (i * 61) % 150 + 8, 4 + (i % 3) * 3)));
+  const stroke = (color, width, draw) => { x.strokeStyle = color; x.lineWidth = width; x.beginPath(); draw(); x.stroke(); };
+  const lines = (color, width, list) => stroke(color, width, () => { for (const [a, b, d, e] of list) { x.moveTo(a, b); x.lineTo(d, e); } });
+  // Panelling along the bottom of the wall.
+  x.fillStyle = w.base; x.fillRect(0, H - 58, W, 58);
+  lines('#dfd2bf', 2.4, Array.from({ length: 14 }, (_, i) => [25 + i * 50, H - 48, 25 + i * 50, H - 6]));
+  lines(Art.INK, 3.6, [[0, H - 58, W, H - 58]]);
+  const F = room.rows * 100;
+  x.fillStyle = f.a; x.fillRect(0, H, W, F);
+  if (f.kind === 'plank') {
+    const list = []; for (let r = 0; r * 66 < F; r++) { const y = H + r * 66; list.push([0, y, W, y]); for (const o of [90, 430]) { const s = (r * 263 + o) % W; list.push([s, y, s, Math.min(H + F, y + 66)]); } }
+    lines(f.b, 2.8, list);
+  } else if (f.kind === 'tile') { x.fillStyle = f.b; for (let r = 0; r < room.rows; r++) for (let i = r % 2; i < COLS; i += 2) x.fillRect(i * 100, H + r * 100, 100, 100); }
+  else stroke(f.b, 4, () => { for (let i = 0; i < room.rows * 9; i++) { const a = (i * 211) % (W - 40) + 14, b = H + 24 + (i * 89) % (F - 40); x.moveTo(a, b); x.lineTo(a + 4, b + 12); x.lineTo(a + 10, b - 2); x.moveTo(a + 4, b + 12); x.lineTo(a + 17, b + 3); } });
+  lines(Art.INK, 3.6, [[0, H, W, H]]);
   // door mat
-  const d = 3 * 100, y = H + (room.rows - 1) * 100; x.lineWidth = 6; x.fillStyle = '#ff9db5'; x.beginPath(); x.roundRect(d + 6, y + 50, 88, 44, 14); x.fill(); x.stroke();
-  x.fillStyle = '#fff'; for (const [a, b, q] of [[0, 5, 8], [-11, -3, 4], [-4, -9, 4], [4, -9, 4], [11, -3, 4]]) { x.beginPath(); x.arc(d + 50 + a, y + 73 + b, q, 0, 7); x.fill(); }
+  const d = 3 * 100, y = H + F - 100; x.fillStyle = '#ee9d92'; x.beginPath(); x.roundRect(d + 6, y + 50, 88, 44, 10); x.fill(); x.strokeStyle = Art.INK; x.lineWidth = 3.8; x.stroke();
+  x.fillStyle = '#fff6e8'; for (const [a, b, q] of [[0, 5, 8], [-11, -3, 4], [-4, -9, 4], [4, -9, 4], [11, -3, 4]]) { x.beginPath(); x.arc(d + 50 + a, y + 73 + b, q, 0, 7); x.fill(); }
   backdrops.set(key, c);
   return c;
 }
@@ -84,22 +90,27 @@ const starPath = (x, y, r) => { let d = ''; for (let i = 0; i < 10; i++) { const
 
 // ---------------------------------------------------------------- drawing
 
-const HOP = { flip: false };
 function drawActor(ctx, a, T, oy, px) {
-  let pose = a.pose, bob = 0, squash = 1, rot = 0;
+  let pose = a.pose, bob = 0, squash = 1, rot = 0, key, draw, box;
   if (a.type === 'cat') {
+    let mood = faceOf(a);
     if (pose === 'walk') pose = Math.floor(a.anim * 7) % 2 ? 'walk1' : 'walk2';
-    else if (pose === 'sit') pose = a.happy > 0 ? 'happy' : (a.anim % 4.3) < .14 ? 'blink' : 'sit';
-    if (a.happy > 0 && pose === 'happy') bob = Math.abs(Math.sin(a.anim * 9)) * .09;
-    if (pose === 'sleep') squash = 1 + Math.sin(a.anim * 1.8) * .012;
+    if (mood === 'neutral' && (a.anim % 4.3) < .14) mood = 'blink';
+    if (a.happy > 0 || (a.reactT > 0 && a.react === 'love')) bob = Math.abs(Math.sin(a.anim * 9)) * .09;
+    else if (a.state === 'play') { bob = Math.abs(Math.sin(a.anim * 6)) * .16; rot = Math.sin(a.anim * 6) * .07; }
+    else if (a.reactT > 0 && a.react === 'surprised') bob = Math.max(0, a.reactT - 1) * .5;
+    if (pose === 'sleep') { mood = 'asleep'; squash = 1 + Math.sin(a.anim * 1.8) * .014; } else if (mood === 'tired' || mood === 'content') squash = 1 + Math.sin(a.anim * 2.2) * .01;
+    const mirrored = a.flip && (mood === 'asleep' || mood === 'sleepy');
+    key = `c:${a.cat}:${pose}:${mood}${mirrored ? ':m' : ''}`; draw = () => Art.cat(CATS[a.cat], pose, mood, mirrored); box = Art.CAT_BOX;
   } else {
-    pose = a.happy > 0 ? 'happy' : 'sit';
-    if (a.path?.length) { bob = Math.abs(Math.sin(a.anim * 9)) * .13; rot = Math.sin(a.anim * 9) * .06; }
+    const moving = a.path?.length, mood = a.happy > 0 ? 'happy' : !moving && (a.anim % 4.1) < .14 ? 'blink' : 'neutral';
+    pose = moving || !a.on ? (Math.floor(a.anim * 6) % 2 ? 'walk1' : 'walk2') : a.state === 'eat' ? 'drink' : 'seat';
+    if (moving) { bob = Math.abs(Math.sin(a.anim * 6 * Math.PI)) * .05; rot = Math.sin(a.anim * 6 * Math.PI) * .025; }
+    key = `g:${a.look}:${pose}:${mood}`; draw = () => Art.guest(GUESTS[a.look], pose, mood); box = Art.PERSON_BOX;
   }
-  const key = a.type === 'cat' ? `c:${a.cat}:${pose}` : `g:${a.look}:${pose}`;
-  const spr = sprite(key, () => a.type === 'cat' ? Art.cat(CATS[a.cat], pose) : Art.guest(GUESTS[a.look], pose), Art.CAT_BOX, px);
-  HOP.flip = a.flip;
-  blit(ctx, spr, Art.CAT_BOX, a.x * T, oy + (a.y - (a.lift || 0) - bob) * T, T, { flip: a.flip, squash, rot });
+  // Keep showing the last picture until the new one is ready, so nobody blinks out of view.
+  const spr = sprite(key, draw, box, px); if (spr && px === view.tile * view.dpr) a.shown = spr;
+  blit(ctx, spr || a.shown, box, a.x * T, oy + (a.y - (a.lift || 0) - bob) * T, T, { flip: a.flip, squash, rot });
 }
 
 function drawRoom(ctx, id, T, dpr, { held = null, bubbles = true, actors = true } = {}) {
@@ -118,31 +129,38 @@ function drawRoom(ctx, id, T, dpr, { held = null, bubbles = true, actors = true 
   for (const e of list) {
     if (e.i) put(e.i);
     else if (e.a) drawActor(ctx, e.a, T, oy, px);
-    else { const busy = live.actors.some((a) => a.state === 'brew'), t = performance.now() / 1000, pose = busy ? 'happy' : t % 4 < .14 ? 'blink' : 'sit'; blit(ctx, sprite(`b:${pose}`, () => Art.cat(BARISTA, pose), Art.CAT_BOX, px), Art.CAT_BOX, (e.barista.x + 1.95) * T, oy + (e.barista.y + 2 - .98 - (busy ? Math.abs(Math.sin(t * 8)) * .06 : 0)) * T, T); }
+    else { const busy = live.actors.some((a) => a.state === 'brew'), t = performance.now() / 1000, mood = busy ? 'happy' : t % 4 < .14 ? 'blink' : 'neutral', pose = busy ? 'serve' : 'stand'; blit(ctx, sprite(`b:${pose}:${mood}`, () => Art.guest(BARISTA, pose, mood), Art.PERSON_BOX, px), Art.PERSON_BOX, (e.barista.x + 1.95) * T, oy + (e.barista.y + 2 - .98 - (busy ? Math.abs(Math.sin(t * 8)) * .06 : 0)) * T, T); }
   }
-  if (G.flags.boxes) for (const i of room.items) { const { w, h } = foot(i); ctx.strokeStyle = { floor: '#e0245e', rug: '#2f8a5b', wall: '#1f6fb5' }[FURN[i.id].layer]; ctx.lineWidth = 2; ctx.strokeRect(i.x * T + 2, FURN[i.id].layer === 'wall' ? oy - 1.6 * T : oy + i.y * T + 2, w * T - 4, h * T - 4); }
-  if (G.flags.paths) for (const a of live.actors) if (a.path?.length) { ctx.strokeStyle = a.type === 'cat' ? '#ff4f72' : '#1f6fb5'; ctx.lineWidth = 3; ctx.setLineDash([5, 5]); ctx.beginPath(); ctx.moveTo(a.x * T, oy + a.y * T); for (const p of a.path) ctx.lineTo(p.x * T, oy + p.y * T); ctx.stroke(); ctx.setLineDash([]); }
+  if (G.flags.boxes) for (const i of room.items) { const { w, h } = foot(i); ctx.strokeStyle = { floor: '#d2493c', rug: '#4f8a5b', wall: '#3f6fa5' }[FURN[i.id].layer]; ctx.lineWidth = 2; ctx.strokeRect(i.x * T + 2, FURN[i.id].layer === 'wall' ? oy - 1.6 * T : oy + i.y * T + 2, w * T - 4, h * T - 4); }
+  if (G.flags.paths) for (const a of live.actors) if (a.path?.length) { ctx.strokeStyle = a.type === 'cat' ? '#d2493c' : '#3f6fa5'; ctx.lineWidth = 3; ctx.setLineDash([5, 5]); ctx.beginPath(); ctx.moveTo(a.x * T, oy + a.y * T); for (const p of a.path) ctx.lineTo(p.x * T, oy + p.y * T); ctx.stroke(); ctx.setLineDash([]); }
+  if (G.flags.moods && bubbles) for (const a of live.actors) meters(ctx, a, T, oy);
   if (bubbles && !G.editing) for (const a of live.actors) bubble(ctx, a, T, oy, px);
 }
 
 const iconSprite = (n, T) => sprite(`i:${n}`, Art.ICON[n], [0, 0, 100, 100], T * view.dpr * .46);
 function bubbleOf(a) {
   if (a.visitor) return a.state === 'walk' ? null : 'gift';
-  if (a.type === 'cat') return a.state === 'walk' || a.state === 'hop' ? null : a.need === 'fish' ? 'fish' : a.need ? 'heart' : null;
+  if (a.type === 'cat') return a.pose === 'sleep' || a.state === 'walk' || a.state === 'hop' ? null : a.need === 'fish' ? 'fish' : a.need ? 'heart' : saved(a)?.energy < 28 && !(a.reactT > 0) ? 'zzz' : null;
   return a.state === 'order' || a.state === 'brew' || a.state === 'eat' ? a.order : null;
 }
-const bubblePos = (a) => ({ x: a.x, y: a.y - (a.lift || 0) - (a.pose === 'sleep' ? 1.55 : 2.15) });
+const bubblePos = (a) => ({ x: a.x, y: a.y - (a.lift || 0) - (a.type === 'guest' ? 2.35 : a.pose === 'sleep' || a.pose === 'loaf' ? 1.6 : 1.95) });
 function bubble(ctx, a, T, oy) {
   const n = bubbleOf(a); if (!n || (a.state === 'eat')) return;
   const p = bubblePos(a), wob = Math.sin(a.anim * 3) * .03, x = Math.max(.42, Math.min(COLS - .42, p.x)) * T, y = Math.max(oy + (p.y + wob) * T, .45 * T), r = .37 * T;
-  ctx.lineWidth = .065 * T; ctx.strokeStyle = Art.INK; ctx.fillStyle = a.visitor ? '#ffe27a' : '#fff'; ctx.lineJoin = 'round';
+  ctx.lineWidth = .07 * T; ctx.strokeStyle = Art.INK; ctx.fillStyle = a.visitor ? '#fae3a4' : '#fffdf8'; ctx.lineJoin = 'round';
   ctx.beginPath(); ctx.arc(x, y, r, Math.PI * .62, Math.PI * 2.38); ctx.lineTo(x, y + r * 1.45); ctx.closePath(); ctx.stroke(); ctx.fill();
-  if (a.state === 'brew') { ctx.strokeStyle = '#4ecf8f'; ctx.lineWidth = .09 * T; ctx.beginPath(); ctx.arc(x, y, r * .84, -Math.PI / 2, -Math.PI / 2 + Math.PI * 2 * (1 - a.t / a.brew)); ctx.stroke(); }
-  if (a.state === 'order' && a.t < 15) { ctx.strokeStyle = '#ff6b86'; ctx.lineWidth = .06 * T; ctx.beginPath(); ctx.arc(x, y, r * .87, -Math.PI / 2, -Math.PI / 2 + Math.PI * 2 * a.t / 15); ctx.stroke(); }
+  if (a.state === 'brew') { ctx.strokeStyle = '#8ccbbd'; ctx.lineWidth = .09 * T; ctx.beginPath(); ctx.arc(x, y, r * .84, -Math.PI / 2, -Math.PI / 2 + Math.PI * 2 * (1 - a.t / a.brew)); ctx.stroke(); }
+  if (a.state === 'order' && a.t < 15) { ctx.strokeStyle = '#e8857a'; ctx.lineWidth = .06 * T; ctx.beginPath(); ctx.arc(x, y, r * .87, -Math.PI / 2, -Math.PI / 2 + Math.PI * 2 * a.t / 15); ctx.stroke(); }
   const s = iconSprite(n, T); if (s) ctx.drawImage(s, x - .23 * T, y - .23 * T, .46 * T, .46 * T);
 }
+/** Debug overlay: mood (coral) and energy (yellow) above every cat. */
+function meters(ctx, a, T, oy) {
+  const c = a.type === 'cat' && saved(a); if (!c) return;
+  const w = .9 * T, x = a.x * T - w / 2, y = oy + (a.y - (a.lift || 0) + .06) * T;
+  [[c.mood, '#e8857a'], [c.energy, '#f3c65f']].forEach(([n, color], i) => { const q = y + i * T * .17; ctx.fillStyle = '#fffdf8'; ctx.fillRect(x, q, w, T * .13); ctx.fillStyle = color; ctx.fillRect(x, q, w * n / 100, T * .13); ctx.strokeStyle = Art.INK; ctx.lineWidth = 1; ctx.strokeRect(x, q, w, T * .13); });
+}
 function grid(ctx, room, T, oy) {
-  ctx.strokeStyle = '#ff9db5'; ctx.lineWidth = 2; ctx.setLineDash([7, 7]); ctx.beginPath();
+  ctx.strokeStyle = '#6a514766'; ctx.lineWidth = 1.5; ctx.setLineDash([6, 6]); ctx.beginPath();
   for (let i = 1; i < COLS; i++) { ctx.moveTo(i * T, oy); ctx.lineTo(i * T, oy + room.rows * T); }
   for (let r = 1; r < room.rows; r++) { ctx.moveTo(0, oy + r * T); ctx.lineTo(COLS * T, oy + r * T); }
   ctx.stroke(); ctx.setLineDash([]);
@@ -150,12 +168,12 @@ function grid(ctx, room, T, oy) {
 function drawHeld(ctx, T, oy, px) {
   const h = view.held, d = FURN[h.id], { w, h: fh } = foot(h), ok = canPlace(G.save.room, h), wall = d.layer === 'wall', box = Art.furnBox(h.id);
   for (let y = 0; y < fh; y++) for (let x = 0; x < w; x++) {
-    ctx.fillStyle = ok ? 'rgba(100,220,150,.6)' : 'rgba(255,90,120,.6)'; ctx.strokeStyle = ok ? '#3fb877' : '#e0456a'; ctx.lineWidth = 3; ctx.beginPath();
+    ctx.fillStyle = ok ? 'rgba(140,203,189,.65)' : 'rgba(232,133,122,.65)'; ctx.strokeStyle = ok ? '#4f9c8b' : '#c4544a'; ctx.lineWidth = 2; ctx.beginPath();
     ctx.roundRect((h.x + x) * T + 3, wall ? oy - 1.62 * T : oy + (h.y + y) * T + 3, T - 6, T - 6, T * .15); ctx.fill(); ctx.stroke();
   }
   const X = (h.dx ?? h.x) * T, Y = wall ? oy - .56 * T : oy + ((h.dy ?? h.y) + fh) * T;
-  ctx.save(); ctx.shadowColor = 'rgba(91,42,76,.35)'; ctx.shadowBlur = 10; ctx.shadowOffsetY = 6 * view.dpr;
-  blit(ctx, furnSprite(h.id, px, true), box, X, Y - .1 * T, T, { flip: h.flip, axis: w * T / 2, rot: view.dragging ? -.05 : Math.sin(performance.now() / 260) * .015 });
+  ctx.save(); ctx.shadowColor = 'rgba(106,81,71,.35)'; ctx.shadowBlur = 8; ctx.shadowOffsetY = 5 * view.dpr;
+  blit(ctx, furnSprite(h.id, px), box, X, Y - .1 * T, T, { flip: h.flip, axis: w * T / 2, rot: view.dragging ? -.05 : Math.sin(performance.now() / 260) * .015 });
   ctx.restore();
 }
 
@@ -170,7 +188,7 @@ export function render(dt) {
   floats = floats.filter((f) => (f.t += dt) < 1.3);
   for (const f of floats) if (f.room === G.save.room) {
     const y = oy + (f.y - f.t * .7) * T; cx.globalAlpha = Math.min(1, (1.3 - f.t) * 2.5);
-    cx.font = `800 ${T * .42}px "Baloo 2"`; cx.textBaseline = 'middle'; cx.lineWidth = T * .13; cx.strokeStyle = Art.INK; cx.lineJoin = 'round'; cx.fillStyle = '#fff';
+    cx.font = `800 ${T * .42}px "Baloo 2"`; cx.textBaseline = 'middle'; cx.lineWidth = T * .14; cx.strokeStyle = '#fffdf8'; cx.lineJoin = 'round'; cx.fillStyle = Art.INK;
     const s = iconSprite(f.icon, T); if (s) cx.drawImage(s, f.x * T - .5 * T, y - .23 * T, .46 * T, .46 * T);
     cx.strokeText(f.text, f.x * T, y); cx.fillText(f.text, f.x * T, y); cx.globalAlpha = 1;
   }
@@ -222,13 +240,15 @@ function tap(p) {
   if (G.editing) { const it = itemAt(p); if (it && !view.held) emit('pick', it); return; }
   let hit = null, bd = .62;
   for (const a of live.actors) if (bubbleOf(a)) { const b = bubblePos(a), d = Math.hypot(b.x - p.x, Math.max(b.y, .45 - WALL) - p.y); if (d < bd) { bd = d; hit = a; } }
-  if (!hit) { bd = .8; for (const a of live.actors) { const h = a.pose === 'sleep' ? .5 : .85, d = Math.hypot(a.x - p.x, (a.y - (a.lift || 0) - h - p.y) * .8); if (d < bd) { bd = d; hit = a; } } }
+  if (!hit) { bd = .8; for (const a of live.actors) { const h = a.pose === 'sleep' || a.pose === 'loaf' ? .5 : a.type === 'guest' ? 1.1 : .75, d = Math.hypot(a.x - p.x, (a.y - (a.lift || 0) - h - p.y) * .8); if (d < bd) { bd = d; hit = a; } } }
+  emit('peek', hit?.type === 'cat' && !hit.visitor ? hit : null);
   if (!hit) return;
   native.buzz();
   if (hit.visitor) { sfx('meow'); emit('meet', hit.cat); }
   else if (hit.type === 'guest') { if (serve(hit)) sfx('pop'); }
   else if (hit.need && bubbleOf(hit)) { if (careFor(hit)) sfx('heart'); }
-  else { hit.happy = 2.2; if (hit.pose === 'sleep' && !hit.on) hit.pose = 'sit'; sfx('meow'); }
+  else if (bubbleOf(hit) === 'zzz') { if (tuckIn(hit)) sfx('heart'); }
+  else if (hit.pose !== 'sleep') { pet(hit); sfx('meow'); }
 }
 
 let ptr = null;

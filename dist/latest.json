@@ -1,10 +1,13 @@
 {
-  "versionCode": 10000,
-  "versionName": "1.0.0",
-  "file": "cat-puccino-club-1.0.0.apk",
-  "size": 229518,
-  "sha256": "385f7cffad4b6ae1138d577ef3031c0414ee1d89950e0974367e88ab2dda0c34",
+  "versionCode": 10100,
+  "versionName": "1.1.0",
+  "file": "cat-puccino-club-1.1.0.apk",
+  "size": 243787,
+  "sha256": "52ea59f401b470d8a8e218a93bf030672d361572bfef6b38176178d93eb8489c",
   "notes": [
-    "First version: cafe, editor, 48 cats, six rooms and the debug menu"
+    "New Soft doodle look for every cat, person, room and menu",
+    "Customers and the barista are now people",
+    "Every cat has a mood and energy: pet, feed and let them nap",
+    "Mood tools in the debug menu"
   ]
 }

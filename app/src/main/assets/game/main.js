@@ -18,7 +18,7 @@ const away = boot();
 log(`Started ${native.info().versionName}`);
 hud();
 if (away) welcome(away);
-if (!G.save.tips.start) { G.save.tips.start = 1; setTimeout(() => toast('Tap the bubbles to serve guests and care for cats'), 1200); }
+if (!G.save.tips.start) { G.save.tips.start = 1; setTimeout(() => toast('Tap the bubbles to help guests and cats'), 1200); }
 checkUpdate(true);
 
 let last = performance.now(), acc = 0, frames = 0, since = last, saveT = 0;

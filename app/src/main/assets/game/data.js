@@ -231,16 +231,16 @@ export const FLOORS = [
   { id: 'choco', name: 'Walnut planks', price: 1200, a: '#d3ac8a', b: '#b98a67', kind: 'plank' },
 ];
 
-export const COLS = 7;
-export const ROOMS = [
-  { id: 'cafe', name: 'Cafe', level: 1, price: 0, rows: 8, maxRows: 12, cats: 5, wall: 'rose', floor: 'peach', guests: true },
-  { id: 'garden', name: 'Garden terrace', level: 4, price: 1500, rows: 8, maxRows: 12, cats: 3, wall: 'hedge', floor: 'grass', guests: true, art: 'plantPink' },
-  { id: 'nap', name: 'Nap room', level: 8, price: 4500, rows: 8, maxRows: 12, cats: 6, wall: 'lilac', floor: 'lilac', art: 'cushionPurple' },
-  { id: 'bakery', name: 'Bakery', level: 9, price: 9000, rows: 8, maxRows: 12, cats: 3, wall: 'honey', floor: 'choco', guests: true, art: 'tablePink' },
-  { id: 'salon', name: 'Salon', level: 10, price: 14000, rows: 8, maxRows: 12, cats: 6, wall: 'mint', floor: 'rose', art: 'armchair' },
-  { id: 'pond', name: 'Fish pond', level: 12, price: 22000, rows: 8, maxRows: 12, cats: 6, wall: 'sky', floor: 'sky', art: 'fishTank' },
-];
-export const ROOM = Object.fromEntries(ROOMS.map((r) => [r.id, r]));
+/** The cafe starts as 7 by 8 tiles. Every expansion adds two columns or two rows. */
+export const START_COLS = 7, START_ROWS = 8, MAX_COLS = 21, MAX_ROWS = 24, GROW = 2;
+const START_TILES = START_COLS * START_ROWS;
+/** Bigger cafes have space for more cats and draw more guests. */
+export const catSpace = (tiles) => 5 + Math.floor((tiles - START_TILES) / 11);
+export const crowd = (tiles) => 1 + (tiles / START_TILES - 1) * .6;
+/** Cozy level needed for a cafe of this many tiles. */
+export const sizeLevel = (tiles) => 1 + Math.floor((tiles - START_TILES) / 24);
+/** The price per tile goes up as the cafe grows. */
+export const growCost = (tiles, added) => Math.round(added * 21 * (tiles / START_TILES) ** 1.65 / 10) * 10;
 
 /** Total cozy points needed to reach a level. */
 export const xpFor = (level) => Math.round(45 * (level - 1) + 30 * (level - 1) ** 2);
@@ -248,4 +248,3 @@ export const MAX_LEVEL = 30;
 export const adoptCost = (cat) => 5 + cat.level * 6 + cat.stars * cat.stars * 6;
 export const recipeUpCost = (r, lv) => Math.round((60 + r.cost * .35) * 1.55 ** (lv - 1));
 export const upgradeCost = (u, lv) => Math.round(u.cost * 1.9 ** lv);
-export const growCost = (room, rows) => Math.round((300 + room.price * .25) * (1 + (rows - room.rows) * .75));

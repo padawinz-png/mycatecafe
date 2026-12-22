@@ -196,7 +196,7 @@ const stage = document.getElementById('stage'), frame = document.getElementById(
 export function resize() {
   const room = G.save.rooms[G.save.room], b = parseFloat(getComputedStyle(frame).getPropertyValue('--b')) * parseFloat(getComputedStyle(document.documentElement).fontSize) * 2;
   const W = stage.clientWidth - b, H = stage.clientHeight - b; if (W < 50 || H < 50) return;
-  view.dpr = Math.min(3, window.devicePixelRatio || 1); view.tile = W / COLS; view.w = W; view.h = Math.min(H, (room.rows + WALL) * view.tile);
+  view.dpr = Math.min(2.5, window.devicePixelRatio || 1); view.tile = W / COLS; view.w = W; view.h = Math.min(H, (room.rows + WALL) * view.tile);
   cv.style.width = `${view.w}px`; cv.style.height = `${view.h}px`; cv.width = Math.round(view.w * view.dpr); cv.height = Math.round(view.h * view.dpr);
 }
 new ResizeObserver(() => G.save && resize()).observe(stage);

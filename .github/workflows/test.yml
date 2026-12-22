@@ -29,7 +29,6 @@ jobs:
           if git fetch --depth 1 origin main 2>/dev/null && file=$(git ls-tree --name-only FETCH_HEAD dist/ | grep '\.apk$'); then
             [ "$file" = "$(ls dist/*.apk)" ] || git show "FETCH_HEAD:$file" > previous.apk
           fi
-          [ -f previous.apk ] || cp tests/previous.apk previous.apk 2>/dev/null || true
           ls -l previous.apk dist || true
       - name: Turn on hardware acceleration
         run: |

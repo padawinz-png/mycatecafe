@@ -1,9 +1,10 @@
 // Everything the game draws, as SVG strings, plus the cache that turns them into image addresses.
-export { INK } from './art-base.js';
+export { INK, svg } from './art-base.js';
 export { MOODS, CAT_BOX, cat, catPortrait, catHeadIcon, mysteryCat } from './art-cats.js';
 export { PERSON_BOX, guest } from './art-people.js';
 export { FURN_ART, furniture, furnBox } from './art-furniture.js';
-export { capsule, capsuleHalf, machine } from './art-capsule.js';
+export { capsule, capsuleHalf, token, CAPSULE_COLORS } from './art-capsule.js';
+export { MACHINE, machineBody, machineKnob } from './art-machine.js';
 export { ICON, tree, cloud } from './art-icons.js';
 import { furniture } from './art-furniture.js';
 import { ICON } from './art-icons.js';

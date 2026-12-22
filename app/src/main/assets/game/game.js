@@ -1,5 +1,5 @@
 // Game state, rules and simulation. No drawing and no DOM in here.
-import { CATS, GUESTS, FURN, FURNITURE, RECIPES, RECIPE, UPGRADES, WALLPAPERS, FLOORS, START_COLS, START_ROWS, MAX_COLS, MAX_ROWS, GROW, catSpace, crowd, sizeLevel, xpFor, MAX_LEVEL, CAPSULES, BASE_ODDS, MAX_CAPSULE_LEVEL, capsulesFor, levelLuck, DOUBLES, recipeUpCost, upgradeCost, growCost } from './data.js';
+import { CATS, GUESTS, FURN, FURNITURE, RECIPES, RECIPE, UPGRADES, WALLPAPERS, FLOORS, START_COLS, START_ROWS, MAX_COLS, MAX_ROWS, GROW, catSpace, crowd, sizeLevel, xpFor, MAX_LEVEL, TOKENS, BASE_ODDS, MAX_CAPSULE_LEVEL, capsulesFor, levelLuck, DOUBLES, recipeUpCost, upgradeCost, growCost } from './data.js';
 import { native } from './native.js';
 
 export const G = { save: null, rooms: {}, flags: { speed: 1, paused: false, free: false, noReq: false, autoServe: false, grid: false, paths: false, boxes: false, fps: false, moods: false, freeze: false, face: '', rarity: '' }, editing: false, log: [] };
@@ -25,7 +25,7 @@ export function newSave() {
       item('rugCat', 1, 3), item('stoolYellow', 1, 4), item('tableTeal', 2, 4), item('stoolPurple', 4, 4, true),
       item('plantPurple', 0, 2), item('bowlFood', 5, 6),
     ] } },
-    stash: {}, deleted: {}, reviewAt: 0, capsules: 0, cats: { 0: { room: 'cafe', love: 0, mood: 75, energy: 85 } }, recipes: { espresso: 1 }, upgrades: {},
+    stash: {}, deleted: {}, reviewAt: 0, capsules: 0, tokens: { bronze: 0, silver: 0, gold: 0 }, cats: { 0: { room: 'cafe', love: 0, mood: 75, energy: 85 } }, recipes: { espresso: 1 }, upgrades: {},
     walls: ['rose'], floors: ['peach'], placed: ['counter', 'stoolYellow', 'stoolPurple', 'tableTeal', 'rugCat', 'plantPurple', 'bowlFood', 'window', 'menuBoard'],
     seenLevel: 1, tips: {}, settings: { sound: true, branch: 'main' }, stats: { served: 0, missed: 0, earned: 0, fed: 0, played: 0 }, time: Date.now(),
   };
@@ -70,6 +70,7 @@ export function parseSave(json) {
   out.deleted = Object.fromEntries(Object.entries(out.deleted || {}).filter(([id]) => CATS[id] && !out.cats[id]));
   out.reviewAt = Math.max(0, Math.min(CATS.length, Math.floor(Number(out.reviewAt)) || 0));
   out.capsules = Math.max(0, Math.floor(Number(out.capsules)) || 0); // capsules opened, since 1.4
+  out.tokens = Object.fromEntries(TOKENS.map(({ id }) => [id, Math.max(0, Math.floor(Number(out.tokens?.[id])) || 0)])); // since 1.5
   uid = 1;
   for (const r of Object.values(out.rooms)) for (const i of r.items) i.uid = uid++;
   return out;
@@ -445,7 +446,7 @@ export function capsuleLevel(opened = G.save.capsules) { let l = 1; while (l < M
 const catsOf = (rarity) => CATS.map((_, i) => i).filter((i) => CATS[i].rarity === rarity && !isDeleted(i));
 /** The chance of each rarity, adding up to 1. A rarity without cats, because the player deleted them all, has no chance. */
 export function pullOdds(rank, lv = capsuleLevel()) {
-  const luck = CAPSULES.find((c) => c.id === rank).luck * levelLuck(lv);
+  const luck = TOKENS.find((c) => c.id === rank).luck * levelLuck(lv);
   const w = BASE_ODDS.map((n, r) => catsOf(r).length ? n * luck ** r : 0), all = w.reduce((a, b) => a + b, 0);
   return w.map((n) => all ? n / all : 0);
 }
@@ -454,11 +455,17 @@ function drawRarity(odds) {
   for (let k = 0; k < odds.length; k++) { if (x < odds[k]) { r = k; break; } x -= odds[k]; }
   return r;
 }
-/** Buys and opens capsules. Returns what was in them, or null when the player cannot pay or has deleted every cat. */
-export function openCapsules(rank, n = 1, currency = 'coins') {
-  const cost = CAPSULES.find((c) => c.id === rank)[currency] * n;
-  if (!pullOdds(rank).some((p) => p > 0)) return null;
-  if (!G.flags.free) { if (G.save[currency] < cost) return null; G.save[currency] -= cost; }
+/** Adds tokens to the player's purse. */
+export function buyTokens(rank, n = 1, currency = 'coins') {
+  const cost = TOKENS.find((c) => c.id === rank)[currency] * n;
+  if (!G.flags.free) { if (G.save[currency] < cost) return false; G.save[currency] -= cost; }
+  G.save.tokens[rank] += n; persist(); emit('change');
+  return true;
+}
+/** Puts tokens into the machine. Returns the cats in the capsules, or null without enough tokens or when the player deleted every cat. */
+export function insertTokens(rank, n = 1) {
+  if (G.save.tokens[rank] < n || !pullOdds(rank).some((p) => p > 0)) return null;
+  G.save.tokens[rank] -= n;
   const was = capsuleLevel(), cats = [];
   for (let k = 0; k < n; k++) {
     const forced = G.flags.rarity, r = forced !== '' && catsOf(+forced).length ? +forced : drawRarity(pullOdds(rank)), i = pick(catsOf(r)), isNew = !G.save.cats[i];
@@ -466,7 +473,7 @@ export function openCapsules(rank, n = 1, currency = 'coins') {
     else { const d = DOUBLES[r]; G.save.cats[i].love += d.love; G.save.hearts += d.hearts; cheer(G.save.cats[i], 10); addXp(4); }
     G.save.capsules++; cats.push({ i, rarity: r, isNew });
   }
-  persist(); emit('change'); log(`Opened ${n} ${rank}: ${cats.map((c) => CATS[c.i].name + (c.isNew ? ' (new)' : '')).join(', ')}`);
+  persist(); emit('change'); log(`Put in ${n} ${rank}: ${cats.map((c) => CATS[c.i].name + (c.isNew ? ' (new)' : '')).join(', ')}`);
   return { cats, levelUp: capsuleLevel() > was ? capsuleLevel() : 0 };
 }
 export function setCatRoom(i, roomId) {

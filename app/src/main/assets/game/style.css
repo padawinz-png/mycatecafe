@@ -140,13 +140,16 @@ body.clean #hud, body.clean #bug, body.clean #zoom, body.clean #capsules, body.c
 #capsules { position: absolute; left: .7rem; bottom: .7rem; width: 6.6rem; padding: .5rem 0 .2rem; background: var(--paper); border: .2rem solid var(--ink); border-radius: 1.6rem; display: grid; justify-items: center; font-size: 1.15rem; font-weight: 800; line-height: 1.3; }
 #capsules img { height: 4.6rem; }
 #capsules.dot::after { content: ''; position: absolute; top: -.4rem; right: -.4rem; width: 1.2rem; height: 1.2rem; background: var(--green); border: .2rem solid var(--ink); border-radius: 50%; }
-.machine { flex: 1; min-height: 9rem; display: grid; place-items: center; position: relative; } .machine img { position: absolute; height: 100%; max-height: 26rem; }
+.machine { flex: 1; min-height: 9rem; width: 100%; position: relative; } .machine > div { position: absolute; inset: 0; margin: auto; height: 100%; max-height: 26rem; } .machine .body { width: 100%; height: 100%; }
+.machine .knob, .machine .coin, .machine .out { position: absolute; translate: -50% -50%; }
+.running { flex: none; height: 36rem; } .running > div { max-height: none; }
+.running .knob { animation: knob .8s .65s ease-in-out both; } .running .coin { width: 17%; animation: coin .6s ease-in both; } .running .out { width: 21%; animation: out .45s 1.35s cubic-bezier(.3, 1.6, .6, 1) both; }
 .caplevel { display: flex; align-items: center; gap: .8rem; flex: none; margin: .7rem 0; font-size: 1.35rem; font-weight: 800; white-space: nowrap; }
 .ranks { display: grid; grid-template-columns: repeat(3, 1fr); gap: .7rem; flex: none; }
-.ranks button { background: var(--paper); border: .2rem solid var(--ink); border-radius: 1.5rem; padding: .5rem .3rem; display: grid; justify-items: center; font-size: 1.4rem; font-weight: 800; } .ranks button.on { background: #fae3a4; } .ranks img { width: 4rem; }
+.ranks button { background: var(--paper); border: .2rem solid var(--ink); border-radius: 1.5rem; padding: .5rem .3rem; display: grid; justify-items: center; font-size: 1.4rem; font-weight: 800; } .ranks button.on { background: #fae3a4; } .ranks img { width: 4rem; } .ranks button { position: relative; } .ranks .tag { position: absolute; top: .4rem; right: .4rem; height: 1.9rem; }
 .odds { flex: none; margin: .7rem 0; padding: .7rem 1rem; display: grid; grid-template-columns: auto 1fr auto auto; gap: .35rem .8rem; align-items: center; font-size: 1.3rem; }
 .odds .rarity { height: 2rem; justify-content: center; } .odds .bar { height: 1.1rem; } .odds .bar i { background: var(--rarity); } .odds b { text-align: right; } .odds small { color: var(--muted); font-size: 1.15rem; font-weight: 600; text-align: right; }
-.buy { display: grid; grid-template-columns: 1fr 1fr; gap: .7rem; flex: none; } .buy .btn { padding: 0 .4rem; } .buy .wide { grid-column: 1 / -1; }
+.buy { display: grid; grid-template-columns: 1fr 1fr; gap: .7rem; flex: none; } .buy .btn { padding: 0 .4rem; } .buy.three { grid-template-columns: auto 1fr 1.25fr 1fr; align-items: center; margin-bottom: .7rem; }
 .opening { flex: 1; min-height: 0; width: 100%; display: flex; flex-direction: column; align-items: center; justify-content: center; gap: 1rem; position: relative; text-align: center; }
 .opening .ball { position: relative; width: 17rem; height: 17rem; animation: drop .55s cubic-bezier(.3, 1.5, .6, 1) both; } .opening .ball img { position: absolute; inset: 0; width: 100%; animation: wiggle 1.5s .7s infinite; transform-origin: 50% 90%; }
 .show { position: relative; width: 26rem; height: 22rem; display: grid; place-items: center; }
@@ -162,3 +165,6 @@ body.clean #hud, body.clean #bug, body.clean #zoom, body.clean #capsules, body.c
 @keyframes flyup { to { transform: translate(-6rem, -20rem) rotate(-50deg); opacity: 0; } }
 @keyframes flydown { to { transform: translate(5rem, 18rem) rotate(40deg); opacity: 0; } }
 .oddtable { display: grid; grid-template-columns: 1.4fr repeat(3, 1fr); gap: .2rem .6rem; font-size: 1.25rem; font-weight: 600; } .oddtable > :not(:nth-child(4n + 1)) { text-align: right; }
+@keyframes knob { to { transform: rotate(360deg); } }
+@keyframes coin { 0% { transform: translate(-9rem, -13rem) rotate(-200deg) scale(1.7); } 75% { transform: none; opacity: 1; } 100% { transform: scale(1, .08); opacity: 0; } }
+@keyframes out { from { transform: translateY(-3rem) scale(.3); opacity: 0; } }

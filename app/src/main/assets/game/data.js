@@ -125,13 +125,13 @@ export const CATS = [
 /** Cats from this position on are the newest batch. */
 export const NEW_CATS = 48;
 
-/** `luck` makes every step up in rarity that many times likelier. Hearts can pay for one capsule at a time. */
-export const CAPSULES = [
-  { id: 'bronze', name: 'Bronze', luck: 1, coins: 200, hearts: 100, color: '#e3a583' },
-  { id: 'silver', name: 'Silver', luck: 1.5, coins: 600, hearts: 300, color: '#c9d2e0' },
-  { id: 'gold', name: 'Gold', luck: 2.2, coins: 1800, hearts: 900, color: '#f3c65f' },
+/** Tokens go into the capsule machine, one for each capsule. `luck` makes every step up in rarity that many times likelier. */
+export const TOKENS = [
+  { id: 'bronze', name: 'Bronze token', luck: 1, coins: 200, hearts: 100, color: '#e3a583' },
+  { id: 'silver', name: 'Silver token', luck: 1.5, coins: 600, hearts: 300, color: '#c9d2e0' },
+  { id: 'gold', name: 'Golden token', luck: 2.2, coins: 1800, hearts: 900, color: '#f3c65f' },
 ];
-/** Chances of the five rarities in a bronze capsule at capsule level 1, in percent. */
+/** Chances of the five rarities for a bronze token at capsule level 1, in percent. */
 export const BASE_ODDS = [60, 27, 10, 2.6, .4];
 export const MAX_CAPSULE_LEVEL = 10;
 /** Capsules opened in total to reach a capsule level: 5, 15, 30, 50 and so on. */

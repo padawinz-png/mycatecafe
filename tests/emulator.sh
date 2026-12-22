@@ -33,6 +33,7 @@ PY
 crashes() { adb logcat -d | grep -E "Page process ended|FATAL EXCEPTION|ERROR " | grep -v ' W ' && fail "crash or script error"; true; }
 
 adb root; adb wait-for-device; sleep 2
+adb shell settings put secure immersive_mode_confirmations confirmed # skip Android's one-time full screen tip
 if [[ -n $old ]]; then
   adb install "$old" || fail "install"
   adb shell appops set $app REQUEST_INSTALL_PACKAGES allow

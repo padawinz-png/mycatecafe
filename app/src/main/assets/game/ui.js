@@ -1,7 +1,7 @@
 // HUD, bottom bar, edit tray and the full screen sheets.
 import { G, on, emit, level, allows, afford, up, roomCap, catsIn, recipePrice, catStars, nextCats, owns, adopt, setCatRoom, buyRoom, growRoom, buyRecipe, buyUpgrade, setStyle, placeNew, moveItem, storeItem, findSpot, canPlace, layoutChanged, persist, tipBonus, dismissVisitor, visitor, catReady, brewTime, decor } from './game.js';
 import { CATS, FURN, FURNITURE, TABS, RECIPES, UPGRADES, WALLPAPERS, FLOORS, ROOMS, ROOM, COLS, xpFor, adoptCost, recipeUpCost, upgradeCost, growCost } from './data.js';
-import { artUri, icon, furnUri, cat, catHeadIcon, mysteryCat, tree, cloud, uri } from './art.js';
+import { artUri, icon, furnUri, stickerUri, cat, catHeadIcon, mysteryCat, tree, cloud, uri } from './art.js';
 import { view, thumb, WALL } from './scene.js';
 import { sfx } from './audio.js';
 
@@ -75,7 +75,7 @@ const style = (kind, d) => { const own = G.save[`${kind}s`].includes(d.id), cur 
   return `<button class="sticker" data-act="style" data-arg="${kind}:${d.id}"><span class="swatch" style="background:${bg}"></span>${cur ? '<span class="tag y">In use</span>' : own ? '<span class="tag g">Owned</span>' : price(d.price)}</button>`; };
 act('style', (a) => { const [k, id] = a.split(':'); if (!setStyle(k, id)) return poor(); sfx('place'); refresh(); return 'quiet'; });
 const sticker = (d) => { const n = G.save.stash[d.id], h = view.held?.isNew && view.held.id === d.id, ok = allows(d.level) || n;
-  return `<button class="sticker ${ok ? '' : 'locked'}" data-act="take" data-arg="${d.id}" aria-label="${d.name}">${furn(d.id, 'art')}${h ? '<span class="tag y">Placing</span>' : n ? `<span class="tag g">${n} in box</span>` : ok ? price(d.price) : `<span class="tag">Cozy ${d.level}</span>`}</button>`; };
+  return `<button class="sticker ${ok ? '' : 'locked'}" data-act="take" data-arg="${d.id}" aria-label="${d.name}"><img class="art" src="${stickerUri(d.id)}" alt="">${h ? '<span class="tag y">Placing</span>' : n ? `<span class="tag g">${n} in box</span>` : ok ? price(d.price) : `<span class="tag">Cozy ${d.level}</span>`}</button>`; };
 function tray() {
   const old = $('tray').querySelector('.stickers')?.scrollTop || 0;
   $('tray').innerHTML = `<div class="tabs">${TABS.map(([id, t]) => `<button class="${id === tab ? 'on' : ''}" data-act="tab" data-arg="${id}">${t}</button>`).join('')}</div>
@@ -134,6 +134,7 @@ export function refresh() {
   const n = $('sheet').querySelector('.scroll'), t = $('sheet').querySelector('.tabs'); if (n) n.scrollTop = s; if (t) t.scrollLeft = tx;
 }
 act('open', openSheet); act('close', closeSheet);
+export const title = (t) => `<h1><span data-t="${t}">${t}</span></h1>`;
 export const head = (left) => `<div class="head">${left}<button class="round" data-act="close" aria-label="Close">${img('close')}</button></div>`;
 
 const needText = (i) => { const d = CATS[i], miss = d.loves.find((id) => !owns(id)); return !allows(d.level) ? `Reach cozy level ${d.level}` : miss ? `Place a ${FURN[miss].name.toLowerCase()}` : 'On the way to your cafe'; };
@@ -143,7 +144,7 @@ addSheet('album', (el) => {
   const loves = `<div class="loves">${d.loves.length ? d.loves.map((id) => `<div>${furn(id)}${owns(id) ? img('check', 'got') : ''}</div>`).join('') : '<span class="muted">Everything about<br>your cafe</span>'}</div>`;
   const where = own ? (own.room ? `<button class="btn small white" data-act="rest" data-arg="${sel}">In the ${ROOM[own.room].name}</button>` : `<button class="btn small green" data-act="invite" data-arg="${sel}">Invite to ${ROOM[G.save.room].name}</button>`) : `<span class="muted">${needText(sel)}</span>`;
   const miss = next !== undefined && CATS[next].loves.find((id) => !owns(id));
-  el.innerHTML = head(`<div class="pill">${img('cat')}${have}/${CATS.length}</div><div class="pill">${img('heart')}${num(G.save.hearts)}</div>`) + `<h1>Cat album</h1>
+  el.innerHTML = head(`<div class="pill">${img('cat')}${have}/${CATS.length}</div><div class="pill">${img('heart')}${num(G.save.hearts)}</div>`) + `${title('Cat album')}
     <div class="hero"><div class="pic">${own ? `<img class="cat" src="${catUri(sel, 'happy')}" alt="">` : `<img style="height:11rem;bottom:2rem" src="${artUri('mystery', mysteryCat)}" alt="">`}</div>
     <div class="card"><h2>${own ? d.name : '???'}</h2>${stars(own ? catStars(sel) : 0)}<span class="muted">Loves</span>${loves}${where}</div></div>
     <div class="card scroll" style="padding:.9rem"><div class="album">${CATS.map((c, i) => { const o = G.save.cats[i]; return `<button class="${i === sel ? 'on' : ''} ${o ? '' : catReady(i) ? 'q ready' : 'q'}" data-act="cat" data-arg="${i}">${o ? `<img class="c" src="${catUri(i)}" alt="">${o.room ? '' : img('zzz', 'z')}${c.name.split(' ').pop()}` : `<img class="c" src="${artUri('mystery', mysteryCat)}" alt="">???`}</button>`; }).join('')}</div></div>`
@@ -167,7 +168,7 @@ act('adopt', (i) => { closeModal(); if (!adopt(+i)) return; sfx('fanfare'); sel 
 on('visitor', (a) => { toast(`A new cat is at the door of the ${ROOM[a.room].name}`); sfx('meow'); });
 
 addSheet('menu', (el) => {
-  el.innerHTML = head(money()) + `<h1>Menu</h1><div class="card scroll">${RECIPES.map((r) => { const lv = G.save.recipes[r.id], ok = allows(r.level), cost = lv ? recipeUpCost(r, lv) : r.cost;
+  el.innerHTML = head(money()) + `${title('Menu')}<div class="card scroll">${RECIPES.map((r) => { const lv = G.save.recipes[r.id], ok = allows(r.level), cost = lv ? recipeUpCost(r, lv) : r.cost;
     return `<div class="row ${lv || ok ? '' : 'locked'}">${img(r.id)}<div><b>${r.name}</b><small>${lv ? `Level ${lv} · sells for ${recipePrice(r.id)}` : `Sells for ${r.price}`}</small></div>${lv >= 10 ? '<span class="tag y">Max</span>' : lv || ok ? `<button class="btn small ${lv ? 'yellow' : 'green'}" data-act="recipe" data-arg="${r.id}">${img('coin')}${num(cost)}</button>` : `<span class="tag">Cozy ${r.level}</span>`}</div>`; }).join('')}</div>`;
 });
 act('recipe', (id) => { const had = G.save.recipes[id]; if (!buyRecipe(id)) return poor(); sfx(had ? 'coin' : 'fanfare'); if (!had) toast(`${RECIPES.find((r) => r.id === id).name} is on the menu`); refresh(); return 'quiet'; });
@@ -175,7 +176,7 @@ act('recipe', (id) => { const had = G.save.recipes[id]; if (!buyRecipe(id)) retu
 addSheet('shop', (el) => {
   const body = shopTab === 'upgrades' ? `<div class="card scroll">${UPGRADES.map((u) => { const lv = up(u.id), c = upgradeCost(u, lv); return `<div class="row">${img(u.icon)}<div><b>${u.name}</b><small>${u.text}<br>${lv} of ${u.max}</small></div>${lv >= u.max ? '<span class="tag y">Max</span>' : `<button class="btn small yellow" data-act="upgrade" data-arg="${u.id}">${img('coin')}${num(c)}</button>`}</div>`; }).join('')}</div>`
     : `<div class="card scroll" style="padding:.6rem;display:flex"><div class="stickers" style="overflow:visible;height:max-content;border-radius:1.4rem">${shopTab === 'furniture' ? FURNITURE.filter((d) => !d.fixed).sort((a, b) => a.level - b.level || a.price - b.price).map(sticker).join('') : WALLPAPERS.map((d) => style('wall', d)).join('') + FLOORS.map((d) => style('floor', d)).join('')}</div></div>`;
-  el.innerHTML = head(money()) + `<h1>Shop</h1><div class="tabs">${[['upgrades', 'Upgrades'], ['furniture', 'Furniture'], ['styles', 'Walls & floors']].map(([id, t]) => `<button class="${shopTab === id ? 'on' : ''}" data-act="shoptab" data-arg="${id}">${t}</button>`).join('')}</div>${body}`;
+  el.innerHTML = head(money()) + `${title('Shop')}<div class="tabs">${[['upgrades', 'Upgrades'], ['furniture', 'Furniture'], ['styles', 'Walls & floors']].map(([id, t]) => `<button class="${shopTab === id ? 'on' : ''}" data-act="shoptab" data-arg="${id}">${t}</button>`).join('')}</div>${body}`;
 });
 act('shoptab', (t) => { shopTab = t; $('sheet').innerHTML = ''; refresh(); });
 act('upgrade', (id) => { if (!buyUpgrade(id)) return poor(); sfx('coin'); refresh(); return 'quiet'; });

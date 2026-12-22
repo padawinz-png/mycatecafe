@@ -38,7 +38,7 @@ adb shell settings put global hide_error_dialogs 1 # the emulator's own launcher
 if [[ -n $old ]]; then
   adb install "$old" || fail "install"
   adb shell appops set $app REQUEST_INSTALL_PACKAGES allow
-  start; waitlog "Started" ; sleep 6; crashes; shot 1-first-start
+  start; waitlog "Started" ; sleep 10; crashes; shot 1-first-start
   # Seed a save that updates from this branch, so the test never depends on main.
   adb shell am force-stop $app
   python3 - "$branch" > save.xml <<'PY'
@@ -69,7 +69,7 @@ if [[ -n $old ]]; then
   echo "ok: save kept"
   start; sleep 3
 fi
-tap "Edit"; sleep 2; shot 5-edit
-adb shell input keyevent BACK; sleep 1
+tap "Edit"; sleep 3; shot 5-edit
+tap "Done"; sleep 1
 tap "Expand"; sleep 4; shot 6-map; crashes
 echo "ALL GOOD"

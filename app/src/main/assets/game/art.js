@@ -255,6 +255,12 @@ const W = {
 const boxOf = ([w, , H]) => [-14, -H - 8, w * 100 + 28, H + 22];
 export const FURN_ART = { ...F, ...W };
 export function furniture(id) { const a = FURN_ART[id]; return svg(boxOf(a), a[3]()); }
+/** The same piece with a white sticker edge baked in, which is much cheaper on a phone than CSS filters. */
+export function furnitureSticker(id) {
+  const [x, y, w, h] = boxOf(FURN_ART[id]), e = 8;
+  const edge = '<filter id="edge" x="-10%" y="-10%" width="120%" height="120%"><feGaussianBlur in="SourceAlpha" stdDeviation="4"/><feComponentTransfer><feFuncR type="linear" slope="0" intercept="1"/><feFuncG type="linear" slope="0" intercept="1"/><feFuncB type="linear" slope="0" intercept="1"/><feFuncA type="linear" slope="40" intercept="-6"/></feComponentTransfer><feMerge><feMergeNode/><feMergeNode in="SourceGraphic"/></feMerge></filter>';
+  return svg([x - e, y - e, w + e * 2, h + e * 2], `${edge}<g filter="url(#edge)">${FURN_ART[id][3]()}</g>`);
+}
 export const furnBox = (id) => boxOf(FURN_ART[id]);
 
 // ---------------------------------------------------------------- icons (100 x 100)
@@ -303,3 +309,4 @@ const cache = new Map();
 export function artUri(key, draw) { if (!cache.has(key)) cache.set(key, uri(draw())); return cache.get(key); }
 export const icon = (n) => artUri(`i:${n}`, ICON[n]);
 export const furnUri = (id) => artUri(`f:${id}`, () => furniture(id));
+export const stickerUri = (id) => artUri(`s:${id}`, () => furnitureSticker(id));

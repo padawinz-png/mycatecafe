@@ -1,7 +1,7 @@
 // The debug menu: updates plus every tool needed to test the game.
 import { G, emit, level, setLevel, addXp, persist, loadGame, newSave, parseSave, offline, spawnGuest, sendVisitor, dismissVisitor, nextCats, adopt, removeCat, buyRoom, catReady, log, layoutChanged, visitor, spawnCat, guestSeats, decor } from './game.js';
 import { CATS, FURNITURE, RECIPES, UPGRADES, WALLPAPERS, FLOORS, ROOMS, ROOM, MAX_LEVEL, xpFor } from './data.js';
-import { $, act, addSheet, head, refresh, toast, ask, num, esc, catUri, img, closeSheet, setUpdateWaiting, welcome, sheetOpen } from './ui.js';
+import { $, act, addSheet, head, title, refresh, toast, ask, num, esc, catUri, img, closeSheet, setUpdateWaiting, welcome, sheetOpen } from './ui.js';
 import { clearSprites, spriteCount, resize } from './scene.js';
 import { native } from './native.js';
 
@@ -50,7 +50,7 @@ const pages = {
 };
 addSheet('debug', (el) => {
   const keep = $('d-import')?.value;
-  el.innerHTML = head('<h1>Debug menu</h1>') + `<div class="tabs">${TABS.map(([id, t]) => `<button class="${id === tab ? 'on' : ''}" data-act="dtab" data-arg="${id}">${t}</button>`).join('')}</div><div class="scroll">${pages[tab]()}</div>`;
+  el.innerHTML = head(title('Debug menu')) + `<div class="tabs">${TABS.map(([id, t]) => `<button class="${id === tab ? 'on' : ''}" data-act="dtab" data-arg="${id}">${t}</button>`).join('')}</div><div class="scroll">${pages[tab]()}</div>`;
   if (keep && $('d-import')) $('d-import').value = keep;
 }, 'debug');
 

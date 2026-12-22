@@ -61,11 +61,12 @@ PY
   for _ in $(seq 60); do adb shell dumpsys package $app | grep -q "versionName=$version" && break; sleep 1; done
   adb shell dumpsys package $app | grep -q "versionName=$version" || fail "still on the old version"
   echo "ok: updated to $version"
+  adb logcat -c; tap "Open"
 else
   adb install "$new" || fail "install"
+  start
 fi
-adb shell am force-stop $app
-start; waitlog "Started $version"; sleep 8; crashes; shot 4-after
+waitlog "Started $version"; sleep 8; crashes; shot 4-after
 if [[ -n $old ]]; then
   adb shell input keyevent HOME; sleep 2
   adb shell cat /data/data/$app/shared_prefs/save.xml | grep -q 'mint' || fail "the save was lost"

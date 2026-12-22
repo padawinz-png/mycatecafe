@@ -77,7 +77,7 @@ class Updater(private val activity: Activity, private val report: (JSONObject) -
         }
         state("ready")
         val uri = FileProvider.getUriForFile(activity, "${activity.packageName}.files", file)
-        activity.startActivity(Intent(Intent.ACTION_VIEW).setDataAndType(uri, "application/vnd.android.package-archive").addFlags(Intent.FLAG_GRANT_READ_URI_PERMISSION))
+        activity.startActivity(Intent(Intent.ACTION_VIEW).setDataAndType(uri, "application/vnd.android.package-archive").addFlags(Intent.FLAG_GRANT_READ_URI_PERMISSION or Intent.FLAG_ACTIVITY_NEW_TASK))
     }
 
     /** The GitHub API is always fresh. The raw file can be five minutes old, so it is only the fallback. */

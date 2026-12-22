@@ -34,6 +34,7 @@ crashes() { adb logcat -d | grep -E "Page process ended|FATAL EXCEPTION|ERROR " 
 
 adb root; adb wait-for-device; sleep 2
 adb shell settings put secure immersive_mode_confirmations confirmed # skip Android's one-time full screen tip
+adb shell settings put global hide_error_dialogs 1 # the emulator's own launcher is slow and would cover the game
 if [[ -n $old ]]; then
   adb install "$old" || fail "install"
   adb shell appops set $app REQUEST_INSTALL_PACKAGES allow

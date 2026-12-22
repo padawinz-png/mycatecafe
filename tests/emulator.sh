@@ -27,6 +27,7 @@ PY
     [[ -n $at ]] && { adb shell input tap $at; echo "ok: tapped $1"; return; }
     sleep 1
   done
+  adb shell uiautomator dump /sdcard/ui.xml; grep -oE '(text|content-desc|class)="[^"]+"' ui.xml | sort | uniq -c | head -60
   fail "no button called $1"
 }
 crashes() { adb logcat -d | grep -E "Page process ended|FATAL EXCEPTION|ERROR " | grep -v ' W ' && fail "crash or script error"; true; }

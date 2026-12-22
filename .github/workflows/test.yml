@@ -43,6 +43,12 @@ jobs:
           profile: pixel_6
           disable-animations: true
           script: tests/emulator.sh "$([ -f previous.apk ] && echo previous.apk)" "$BRANCH"
+      - name: Print a small picture of the screens into the log
+        if: always()
+        run: |
+          sudo apt-get install -yq imagemagick > /dev/null 2>&1
+          montage shots/*.png -tile x1 -resize 300x -geometry +4+4 sheet.jpg && mogrify -quality 60 sheet.jpg
+          echo "SHEET-BEGIN"; base64 -w 1000 sheet.jpg; echo "SHEET-END"
       - uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7.0.2
         if: always()
         with: { name: screenshots, path: shots }

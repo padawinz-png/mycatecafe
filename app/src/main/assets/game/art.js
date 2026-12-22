@@ -3,6 +3,7 @@ export { INK } from './art-base.js';
 export { MOODS, CAT_BOX, cat, catPortrait, catHeadIcon, mysteryCat } from './art-cats.js';
 export { PERSON_BOX, guest } from './art-people.js';
 export { FURN_ART, furniture, furnBox } from './art-furniture.js';
+export { capsule, capsuleHalf, machine } from './art-capsule.js';
 export { ICON, tree, cloud } from './art-icons.js';
 import { furniture } from './art-furniture.js';
 import { ICON } from './art-icons.js';

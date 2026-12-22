@@ -9,3 +9,7 @@ keystore.properties
 .kotlin/
 node_modules/
 test-results/
+shots/
+previous.apk
+ui.xml
+save.xml

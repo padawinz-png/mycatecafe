@@ -1,0 +1,10 @@
+{
+  "versionCode": 10000,
+  "versionName": "1.0.0",
+  "file": "cat-puccino-club-1.0.0.apk",
+  "size": 229518,
+  "sha256": "385f7cffad4b6ae1138d577ef3031c0414ee1d89950e0974367e88ab2dda0c34",
+  "notes": [
+    "First version: cafe, editor, 48 cats, six rooms and the debug menu"
+  ]
+}

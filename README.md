@@ -1,3 +1,24 @@
 # Cat-puccino Club
 
-A cat cafe game for Android.
+A cozy cat cafe game for Android. Serve guests, care for cats, arrange the furniture on a grid, attract 48 different cats and build new rooms.
+
+## Install
+
+Open [the dist folder](dist) on your phone, tap the APK file and download it. Android asks once to allow installs from your browser.
+After that, update inside the game: tap the purple bug button, then **Update**.
+
+## How it is built
+
+- `app/src/main/assets/game` is the game itself: plain JavaScript on a canvas, with all art drawn as SVG in `art.js`.
+  - `data.js` holds the cats, furniture, prices and levels. `game.js` holds the rules, `scene.js` draws and handles touch, `ui.js` has the screens and `debug.js` has the debug menu.
+- `app/src/main/java` is the Android shell: saving, vibration and the updater.
+
+To try it in a desktop browser: `python3 -m http.server -d app/src/main/assets/game`, then open http://localhost:8000.
+
+## Publish an update
+
+The app reads `dist/latest.json` on `main` and downloads the APK next to it, so an update is live once it is merged into `main`.
+
+    scripts/release.sh 1.0.1 "What changed"
+
+This needs the Android SDK and the signing key. The key is **not** in this repository. Point `CATPUCCINO_KEYSTORE_PROPERTIES` at a file with `storeFile`, `storePassword`, `keyAlias` and `keyPassword`. Every update must use the same key, or Android refuses to install it over the old version.

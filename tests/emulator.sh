@@ -7,7 +7,7 @@ old=$1 branch=$2 app=com.catpuccino.club out=shots
 new=dist/$(python3 -c 'import json; print(json.load(open("dist/latest.json"))["file"])')
 version=$(python3 -c 'import json; print(json.load(open("dist/latest.json"))["versionName"])')
 mkdir -p $out
-fail() { echo "FAIL: $1"; adb exec-out screencap -p > $out/fail.png; adb logcat -d | grep -E ' Game *:|AndroidRuntime|chromium' | tail -40; exit 1; }
+fail() { echo "FAIL: $1"; adb exec-out screencap -p > $out/fail.png; adb logcat -d | grep -E ' Game *:|FATAL|Fatal signal|catpuccino' | grep -v 'E Auth' | tail -60 | cut -c1-260; adb shell dumpsys activity activities | grep -m1 topResumed; exit 1; }
 shot() { adb exec-out screencap -p > "$out/$1.png"; echo "shot $1"; }
 waitlog() { for _ in $(seq "${2:-60}"); do adb logcat -d -s Game | grep -q "$1" && { echo "ok: $1"; return; }; sleep 1; done; fail "never logged: $1"; }
 start() { adb logcat -c; adb shell am start -W -n $app/.MainActivity | grep -E 'Status|TotalTime'; }
@@ -37,7 +37,8 @@ crashes() { adb logcat -d | grep -E "Page process ended|FATAL EXCEPTION|ERROR " 
 
 adb root; adb wait-for-device; sleep 2
 adb shell settings put secure immersive_mode_confirmations confirmed # skip Android's one-time full screen tip
-adb shell settings put global hide_error_dialogs 1 # the emulator's own launcher is slow and would cover the game
+adb shell pm disable-user --user 0 com.google.android.apps.nexuslauncher # it hangs on the test machine and jumps in front of the game
+adb shell settings put global hide_error_dialogs 1 # other system apps hang there too
 if [[ -n $old ]]; then
   adb install "$old" || fail "install"
   adb shell appops set $app REQUEST_INSTALL_PACKAGES allow

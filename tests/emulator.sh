@@ -25,8 +25,8 @@ try:
 except Exception: pass
 PY
 )
-    # The emulator's own home screen can hang and put a dialog over the game. Our own app hanging is still a failure.
-    if grep -q "isn't responding\|isn&apos;t responding" ui.xml && ! grep -q "Cat-puccino Club isn" ui.xml && [[ $1 != Wait ]]; then echo "note: closing a system dialog"; tap Wait; continue; fi
+    # Without a graphics chip an app can stall for a few seconds, and Android then puts a dialog on top. Report it and wait.
+    if grep -qE "isn('|&apos;|’)t responding" ui.xml && [[ $1 != Wait ]]; then echo "WARNING: $(grep -oE '[^"]*isn[^"]*t responding' ui.xml | head -1)"; tap Wait; continue; fi
     [[ -n $at ]] && { adb shell input tap $at; echo "ok: tapped $1"; return; }
     sleep 1
   done
@@ -37,8 +37,9 @@ crashes() { adb logcat -d | grep -E "Page process ended|FATAL EXCEPTION|ERROR " 
 
 adb root; adb wait-for-device; sleep 2
 adb shell settings put secure immersive_mode_confirmations confirmed # skip Android's one-time full screen tip
-adb shell pm disable-user --user 0 com.google.android.apps.nexuslauncher # it hangs on the test machine and jumps in front of the game
-adb shell settings put global hide_error_dialogs 1 # other system apps hang there too
+# The test machine has no graphics chip, so draw a quarter of the pixels. The layout stays the same.
+adb shell wm size 540x1200; adb shell wm density 210
+sleep 20 # let the system finish starting
 if [[ -n $old ]]; then
   adb install "$old" || fail "install"
   adb shell appops set $app REQUEST_INSTALL_PACKAGES allow

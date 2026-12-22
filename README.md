@@ -1,6 +1,6 @@
 # Cat-puccino Club
 
-A cozy cat cafe game for Android. Serve guests, care for cats, arrange the furniture on a grid, attract 98 different cats and build new rooms.
+A cozy cat cafe game for Android. Serve guests, care for cats, arrange the furniture on a grid, attract 98 different cats and expand the cafe.
 
 ## Install
 
@@ -23,9 +23,15 @@ The app reads `dist/latest.json` on `main` and downloads the APK next to it, so 
 
 This needs the Android SDK and the signing key. The key is **not** in this repository. Point `CATPUCCINO_KEYSTORE_PROPERTIES` at a file with `storeFile`, `storePassword`, `keyAlias` and `keyPassword`. Every update must use the same key, or Android refuses to install it over the old version.
 
+## Expanding the cafe
+
+There is one cafe. It starts at 7 x 8 tiles, and the Expand page makes it two columns wider or two rows deeper at a time, up to 21 x 24. Prices, levels, space for cats and the number of guests follow from the size (`growCost`, `sizeLevel`, `catSpace` and `crowd` in `data.js`). Drag to look around, and pinch or use the button in the corner to zoom.
+
+Saves from before 1.3 can have several rooms. `joinRooms` in `game.js` puts them side by side in the one cafe.
+
 ## Cat gallery
 
-The **Gallery** button at the top right opens every cat on one page. Cats from position `NEW_CATS` in `data.js` count as new. Deleting a cat only hides it in that player's save (`save.deleted`), and it can be brought back.
+The **Gallery** button in the debug menu, under Cats, opens every cat on one page. Cats from position `NEW_CATS` in `data.js` count as new. Deleting a cat only hides it in that player's save (`save.deleted`), and it can be brought back.
 To remove a cat for everyone, do not take it out of `CATS`, because saves refer to positions in that list.
 
 ## Mood and energy
@@ -34,5 +40,5 @@ Each cat keeps `mood` and `energy` from 0 to 100 in the save. The rules are in `
 
 - Energy drops while a cat is awake, fastest when it plays or walks. Sleep restores it, almost twice as fast on a bed.
 - Mood drifts to a level set by loved furniture, tiredness and how long a wish has been ignored. Petting, fish and toys raise it. Waking a tired cat lowers it.
-- The average mood in a room changes the tips there by -10% to +20%, and happy cats give an extra heart.
+- The average mood of the cats changes the tips by -10% to +20%, and happy cats give an extra heart.
 - Cats recover while the game is closed.

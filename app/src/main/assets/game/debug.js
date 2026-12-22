@@ -1,6 +1,6 @@
 // The debug menu: updates plus every tool needed to test the game.
-import { G, emit, level, setLevel, addXp, persist, loadGame, newSave, parseSave, offline, spawnGuest, sendVisitor, dismissVisitor, nextCats, adopt, removeCat, buyRoom, catReady, log, layoutChanged, visitor, spawnCat, guestSeats, decor, feeling, actorOf, restoreCat, tuckIn, wake, playNow } from './game.js';
-import { CATS, FEELINGS, FURNITURE, RECIPES, UPGRADES, WALLPAPERS, FLOORS, ROOMS, ROOM, MAX_LEVEL, xpFor } from './data.js';
+import { G, emit, level, setLevel, addXp, persist, loadGame, newSave, parseSave, offline, spawnGuest, sendVisitor, dismissVisitor, nextCats, adopt, removeCat, catReady, log, layoutChanged, doorOf, visitor, spawnCat, guestSeats, decor, feeling, actorOf, restoreCat, tuckIn, wake, playNow } from './game.js';
+import { CATS, FEELINGS, FURN, FURNITURE, RECIPES, UPGRADES, WALLPAPERS, FLOORS, START_COLS, START_ROWS, MAX_COLS, MAX_ROWS, MAX_LEVEL, xpFor } from './data.js';
 import { $, act, addSheet, head, title, refresh, toast, ask, num, esc, catUri, meters, img, closeSheet, setUpdateWaiting, welcome, sheetOpen } from './ui.js';
 import { clearSprites, spriteCount, resize } from './scene.js';
 import { MOODS } from './art.js';
@@ -33,7 +33,8 @@ const pages = {
   time: () => card(`Speed: ${G.flags.paused ? 'paused' : `${G.flags.speed}x`}`, `<div class="tools">${[.25, 1, 2, 5, 20].map((n) => btn(`${n}x`, 'speed', n, !G.flags.paused && G.flags.speed === n ? 'green' : 'white')).join('')}</div>` + toggle('paused', 'Pause the game'))
     + card('Step', `<p class="muted" style="margin-bottom:.6rem">Runs the real simulation at once.</p><div class="tools">${[[1, '1 s'], [10, '10 s'], [60, '1 min'], [600, '10 min']].map(([n, t]) => btn(t, 'sim', n)).join('')}</div>`)
     + card('Time away', `<p class="muted" style="margin-bottom:.6rem">Pays what you would earn with the app closed.</p><div class="tools">${[[600, '10 min'], [3600, '1 hour'], [14400, '4 hours'], [86400, '1 day']].map(([n, t]) => btn(t, 'away', n)).join('')}</div>`),
-  cats: () => card('Visitor at the door', `<p class="muted" style="margin-bottom:.6rem">${visitor.actor ? `${CATS[visitor.actor.cat].name} is waiting` : `Next check in ${Math.max(0, Math.round(visitor.wait))} s. ${CATS.filter((_, i) => catReady(i)).length} cats are ready to come.`}</p><div class="tools">${btn('Send next cat', 'visit-next', '', 'green')}${btn('Random cat', 'visit-rnd')}${btn('Send away', 'visit-end', '', 'white', !visitor.actor)}</div>`)
+  cats: () => card('Cat gallery', `<p class="muted" style="margin-bottom:.6rem">See every cat, and skip or delete them one by one.</p><button class="btn wide violet" data-act="open" data-arg="gallery">${img('gallery')}Gallery</button>`)
+    + card('Visitor at the door', `<p class="muted" style="margin-bottom:.6rem">${visitor.actor ? `${CATS[visitor.actor.cat].name} is waiting` : `Next check in ${Math.max(0, Math.round(visitor.wait))} s. ${CATS.filter((_, i) => catReady(i)).length} cats are ready to come.`}</p><div class="tools">${btn('Send next cat', 'visit-next', '', 'green')}${btn('Random cat', 'visit-rnd')}${btn('Send away', 'visit-end', '', 'white', !visitor.actor)}</div>`)
     + card('All cats', `<div class="tools">${btn('Bubbles on all', 'needs')}${btn('Max stars', 'love')}${btn('Unlock all', 'cats-all', '', 'green')}${btn('Remove all', 'cats-none')}${btn('Bring back deleted', 'cats-back', '', 'white', !Object.keys(G.save.deleted).length)}</div>`)
     + card(`Tap to add or remove (${Object.keys(G.save.cats).length}/${CATS.length - Object.keys(G.save.deleted).length})`, `<div class="minis">${CATS.map((c, i) => i in G.save.deleted ? '' : `<button class="${G.save.cats[i] ? 'on' : ''}" data-act="cat-flip" data-arg="${i}" aria-label="${c.name}"><img src="${catUri(i)}" alt=""></button>`).join('')}</div>`),
   moods: () => {
@@ -45,11 +46,10 @@ const pages = {
       + card('Every cat', `<div class="tools">${[['Mood 0', 'mood:0'], ['Mood 50', 'mood:50'], ['Mood 100', 'mood:100'], ['Energy 0', 'energy:0'], ['Energy 25', 'energy:25'], ['Energy 100', 'energy:100']].map(([t, a]) => btn(t, 'mood-all', a)).join('')}</div>` + toggle('freeze', 'Freeze mood and energy', 'The bars stop changing by themselves') + toggle('moods', 'Show bars in the cafe', 'Coral is mood, yellow is energy'))
       + card('Force a face', `<p class="muted" style="margin-bottom:.6rem">Every awake cat shows this face, so you can check the drawings.</p><div class="minis faces">${['', ...MOODS].map((m) => `<button class="${G.flags.face === m ? 'on' : ''}" data-act="face" data-arg="${m}"><img src="${catUri(moodCat ?? 0, m || 'neutral')}" alt="">${m ? FEELINGS[m][0] : 'Automatic'}</button>`).join('')}</div>`);
   },
-  guests: () => card('Guests', `<p class="muted" style="margin-bottom:.6rem">${ROOM[G.save.room].name}: ${G.rooms[G.save.room].actors.filter((a) => a.type === 'guest').length} guests, ${guestSeats(G.save.room).length} usable seats. A seat counts when it touches a table.</p><div class="tools">${btn('Send one', 'guest', 1, 'green')}${btn('Fill all seats', 'guest', 40)}${btn('Send home', 'guest-clear')}</div>`)
+  guests: () => card('Guests', `<p class="muted" style="margin-bottom:.6rem">Now: ${G.rooms[G.save.room].actors.filter((a) => a.type === 'guest').length} guests, ${guestSeats(G.save.room).length} usable seats. A seat counts when it touches a table.</p><div class="tools">${btn('Send one', 'guest', 1, 'green')}${btn('Fill all seats', 'guest', 40)}${btn('Send home', 'guest-clear')}</div>`)
     + card('Orders', toggle('autoServe', 'Serve orders by itself')) + card('Menu', `<div class="tools">${btn('Unlock all recipes', 'recipes')}${btn('Max upgrades', 'ups')}${btn('Reset both', 'ups-reset')}</div>`),
-  world: () => card('Rooms', `<div class="tools">${ROOMS.map((r) => btn(r.name, 'room-get', r.id, G.save.rooms[r.id] ? 'green' : 'white', !!G.save.rooms[r.id])).join('')}${btn('Unlock all', 'room-get', 'all', 'violet')}</div>`)
-    + card(`Floor size: ${G.save.rooms[G.save.room].rows} rows`, `<div class="tools">${[8, 10, 12].map((n) => btn(`${n} rows`, 'rows', n)).join('')}</div>`)
-    + card('Furniture', `<div class="tools">${btn('One of each in box', 'stash', 1, 'green')}${btn('Empty the box', 'stash', 0)}${btn('Unlock all styles', 'styles')}${btn('Clear this room', 'clear-room')}</div>`),
+  world: () => { const r = G.save.rooms.cafe; return card(`Cafe size: ${r.cols} x ${r.rows}`, `<p class="muted" style="margin-bottom:.6rem">Free, at any level. Furniture that no longer fits goes to your box.</p><div class="tools">${btn('Wider', 'size', '2:0', 'green', r.cols >= MAX_COLS)}${btn('Narrower', 'size', '-2:0', 'white', r.cols <= START_COLS)}${btn('Deeper', 'size', '0:2', 'green', r.rows >= MAX_ROWS)}${btn('Shallower', 'size', '0:-2', 'white', r.rows <= START_ROWS)}${btn('Largest', 'size', '99:99', 'violet')}${btn('Starting size', 'size', '-99:-99')}</div>`)
+    + card('Furniture', `<div class="tools">${btn('One of each in box', 'stash', 1, 'green')}${btn('Empty the box', 'stash', 0)}${btn('Unlock all styles', 'styles')}${btn('Empty the cafe', 'clear-room')}</div>`); },
   view: () => card('Overlays', toggle('fps', 'Performance', 'Frame rate, draw time, actors') + toggle('grid', 'Floor grid') + toggle('boxes', 'Furniture tiles', 'Red floor, green rug, blue wall') + toggle('paths', 'Walking paths'))
     + card('Tools', `<div class="tools">${btn('Hide buttons 10 s', 'clean')}${btn('Redraw all art', 'redraw')}${btn('Stress test: 40 cats', 'stress')}${btn('End stress test', 'unstress')}</div>`),
   save: () => card('Save slots', `<p class="muted" style="margin-bottom:.4rem">Keep a copy before you test something risky.</p>${[1, 2, 3].map((n) => { const s = slot(n); return `<div class="row"><div><b>Slot ${n}</b><small>${s ? `${new Date(s.at).toLocaleString()} · ${num(s.save.coins)} coins` : 'Empty'}</small></div>${btn('Save', 'slot-save', n, 'violet')}${btn('Load', 'slot-load', n, 'green', !s)}</div>`; }).join('')}`)
@@ -99,31 +99,31 @@ document.addEventListener('change', (e) => { const k = { 'd-mood': 'mood', 'd-en
 tool('mood-all', (a) => { const [k, n] = a.split(':'); for (const c of Object.values(G.save.cats)) c[k] = +n; toast(`Every cat now has ${k} ${n}`); });
 tool('face', (m) => { G.flags.face = m; });
 tool('mood-do', (what) => {
-  const a = actorOf(moodCat); if (!a) { toast('This cat rests at home. Move it to a room first.'); return; }
+  const a = actorOf(moodCat); if (!a) { toast('This cat rests at home. Invite it to the cafe first.'); return; }
   if (what === 'fish') { wake(a); a.need = 'fish'; a.needAge = 0; }
   else if (what === 'nap') { G.save.cats[moodCat].energy = Math.min(G.save.cats[moodCat].energy, 60); tuckIn(a); }
   else if (what === 'wake') { if (!wake(a)) toast('This cat is awake'); }
-  else if (!playNow(a)) toast('Place a toy in this room, such as a yarn basket');
+  else if (!playNow(a)) toast('Place a toy in the cafe, such as a yarn basket');
 });
 
 // guests
-tool('guest', (n) => { let k = 0; if (!ROOM[G.save.room].guests) { toast(`Guests do not visit the ${ROOM[G.save.room].name}`); return; } while (k < +n && spawnGuest(G.save.room)) k++; toast(k ? `${k} guest${k > 1 ? 's' : ''} on the way` : 'No free seat next to a table'); });
+tool('guest', (n) => { let k = 0; while (k < +n && spawnGuest(G.save.room)) k++; toast(k ? `${k} guest${k > 1 ? 's' : ''} on the way` : 'No free seat next to a table'); });
 tool('guest-clear', () => { for (const r of Object.values(G.rooms)) r.actors = r.actors.filter((a) => a.type !== 'guest'); });
 tool('recipes', () => { for (const r of RECIPES) G.save.recipes[r.id] ||= 1; });
 tool('ups', () => { for (const u of UPGRADES) G.save.upgrades[u.id] = u.max; });
 tool('ups-reset', () => { G.save.upgrades = {}; G.save.recipes = { espresso: 1 }; for (const r of Object.values(G.rooms)) r.actors = r.actors.filter((a) => a.type !== 'guest'); });
 
 // world
-tool('room-get', (id) => { const f = { ...G.flags }; G.flags.free = G.flags.noReq = true; for (const r of ROOMS) if (id === 'all' || r.id === id) buyRoom(r.id); Object.assign(G.flags, f); });
-tool('rows', (n) => {
-  const r = G.save.rooms[G.save.room]; r.rows = +n;
-  const out = r.items.filter((i) => FURNITURE.find((d) => d.id === i.id).layer !== 'wall' && i.y + FURNITURE.find((d) => d.id === i.id).h > r.rows);
-  for (const i of out) G.save.stash[i.id] = (G.save.stash[i.id] || 0) + 1;
-  r.items = r.items.filter((i) => !out.includes(i)); layoutChanged(G.save.room); emit('room'); if (out.length) toast(`${out.length} pieces went to your box`);
+tool('size', (a) => {
+  const r = G.save.rooms.cafe, [w, h] = a.split(':').map(Number), fit = (n, lo, hi) => Math.max(lo, Math.min(hi, n));
+  r.cols = fit(r.cols + w, START_COLS, MAX_COLS); r.rows = fit(r.rows + h, START_ROWS, MAX_ROWS);
+  const door = doorOf('cafe'), keep = (i) => { const d = FURN[i.id]; return i.x + d.w <= r.cols && (d.layer === 'wall' || i.y + d.h <= r.rows) && !(d.layer === 'floor' && i.x <= door.x && door.x < i.x + d.w && i.y + d.h - 1 >= door.y); };
+  const out = r.items.filter((i) => !keep(i)); for (const i of out) G.save.stash[i.id] = (G.save.stash[i.id] || 0) + 1;
+  r.items = r.items.filter(keep); layoutChanged('cafe'); emit('room'); if (out.length) toast(`${out.length} pieces went to your box`);
 });
 tool('stash', (n) => { G.save.stash = {}; if (+n) for (const d of FURNITURE) if (!d.fixed) G.save.stash[d.id] = 1; toast(+n ? 'One of each is in your box. Open Edit to place them.' : 'The box is empty'); });
 tool('styles', () => { G.save.walls = WALLPAPERS.map((w) => w.id); G.save.floors = FLOORS.map((w) => w.id); });
-tool('clear-room', () => ask('Clear this room?', 'Everything except the counter goes to your box.', 'Clear', () => { const r = G.save.rooms[G.save.room]; for (const i of r.items) if (i.id !== 'counter') G.save.stash[i.id] = (G.save.stash[i.id] || 0) + 1; r.items = r.items.filter((i) => i.id === 'counter'); layoutChanged(G.save.room); persist(); refresh(); }));
+tool('clear-room', () => ask('Empty the cafe?', 'Everything except the counter goes to your box.', 'Clear', () => { const r = G.save.rooms[G.save.room]; for (const i of r.items) if (i.id !== 'counter') G.save.stash[i.id] = (G.save.stash[i.id] || 0) + 1; r.items = r.items.filter((i) => i.id === 'counter'); layoutChanged(G.save.room); persist(); refresh(); }));
 
 // view
 act('clean', () => { closeSheet(); document.body.classList.add('clean'); setTimeout(() => document.body.classList.remove('clean'), 10000); });

@@ -1,5 +1,5 @@
 // Game state, rules and simulation. No drawing and no DOM in here.
-import { CATS, GUESTS, FURN, FURNITURE, RECIPES, RECIPE, UPGRADES, WALLPAPERS, FLOORS, ROOMS, ROOM, COLS, xpFor, MAX_LEVEL, adoptCost, recipeUpCost, upgradeCost, growCost } from './data.js';
+import { CATS, GUESTS, FURN, FURNITURE, RECIPES, RECIPE, UPGRADES, WALLPAPERS, FLOORS, START_COLS, START_ROWS, MAX_COLS, MAX_ROWS, GROW, catSpace, crowd, sizeLevel, xpFor, MAX_LEVEL, adoptCost, recipeUpCost, upgradeCost, growCost } from './data.js';
 import { native } from './native.js';
 
 export const G = { save: null, rooms: {}, flags: { speed: 1, paused: false, free: false, noReq: false, autoServe: false, grid: false, paths: false, boxes: false, fps: false, moods: false, freeze: false, face: '' }, editing: false, log: [] };
@@ -20,7 +20,7 @@ export function newSave() {
   uid = 1;
   return {
     v: 1, coins: 300, hearts: 10, xp: 0, room: 'cafe',
-    rooms: { cafe: { rows: 8, wall: 'rose', floor: 'peach', items: [
+    rooms: { cafe: { cols: START_COLS, rows: START_ROWS, wall: 'rose', floor: 'peach', items: [
       item('counter', 0, 0), item('window', 0, 0), item('menuBoard', 2, 0), item('window', 5, 0),
       item('rugCat', 1, 3), item('stoolYellow', 1, 4), item('tableTeal', 2, 4), item('stoolPurple', 4, 4, true),
       item('plantPurple', 0, 2), item('bowlFood', 5, 6),
@@ -31,7 +31,21 @@ export function newSave() {
   };
 }
 const percent = (n, fallback) => Number.isFinite(n) ? Math.max(0, Math.min(100, n)) : fallback;
-const roomSave = (r) => ({ rows: r.rows, wall: r.wall, floor: r.floor, items: [] });
+
+/** Before 1.3 there were up to six rooms of 7 columns. They become parts of one big cafe: three side by side, then a second line below. */
+const OLD_ROOMS = ['garden', 'nap', 'bakery', 'salon', 'pond'];
+function joinRooms(s) {
+  const cafe = s.rooms.cafe, extra = OLD_ROOMS.filter((id) => Array.isArray(s.rooms[id]?.items)), parts = [cafe, ...extra.map((id) => s.rooms[id])], tall = (l) => Math.max(0, ...l.map((r) => r.rows));
+  const line = parts.slice(0, 3), top = tall(line);
+  const items = parts.flatMap((r, k) => r.items.flatMap((i) => {
+    const below = k > 2, wall = FURN[i.id].layer === 'wall';
+    if ((below && wall) || (k && FURN[i.id].fixed)) { if (wall) s.stash[i.id] = (s.stash[i.id] || 0) + 1; return []; } // only the back wall is left
+    return [{ ...i, x: i.x + (k % 3) * START_COLS, y: i.y + (below ? top : 0) }];
+  }));
+  s.rooms = { cafe: { ...cafe, cols: Math.max(cafe.cols || START_COLS, line.length * START_COLS), rows: top + tall(parts.slice(3)), items } };
+  s.room = 'cafe';
+  for (const c of Object.values(s.cats)) if (OLD_ROOMS.includes(c.room)) c.room = 'cafe';
+}
 
 /** Validates and upgrades save data. Throws if it is not a save at all, so a bad import never replaces a good save. */
 export function parseSave(json) {
@@ -40,17 +54,21 @@ export function parseSave(json) {
   const d = newSave();
   const out = { ...d, ...s, settings: { ...d.settings, ...s.settings }, stats: { ...d.stats, ...s.stats } };
   for (const k of ['coins', 'hearts', 'xp']) out[k] = Math.max(0, Number(out[k]) || 0);
-  for (const id of Object.keys(out.rooms)) {
-    if (!ROOM[id]) { delete out.rooms[id]; continue; }
-    out.rooms[id].items = out.rooms[id].items.filter((i) => FURN[i.id]);
+  out.stash = { ...out.stash }; out.rooms = { ...out.rooms };
+  for (const [id, r] of Object.entries(out.rooms)) {
+    if (!r || !Array.isArray(r.items)) { delete out.rooms[id]; continue; }
+    out.rooms[id] = { ...r, rows: Math.max(START_ROWS, Math.min(MAX_ROWS, Math.floor(r.rows) || START_ROWS)), items: r.items.filter((i) => FURN[i.id]) };
   }
-  for (const id of Object.keys(out.cats)) { if (!CATS[id]) delete out.cats[id]; else if (out.cats[id].room && !out.rooms[out.cats[id].room]) out.cats[id].room = null; }
+  for (const id of Object.keys(out.cats)) if (!CATS[id]) delete out.cats[id]; else out.cats[id] = { ...out.cats[id] };
+  joinRooms(out);
+  const cafe = out.rooms.cafe; cafe.cols = Math.max(START_COLS, Math.min(MAX_COLS, Math.floor(cafe.cols))); cafe.rows = Math.min(MAX_ROWS, cafe.rows);
+  let space = catSpace(cafe.cols * cafe.rows);
+  for (const c of Object.values(out.cats)) c.room = c.room === 'cafe' && space-- > 0 ? 'cafe' : null;
   // Saves from before 1.1 have no mood or energy.
   for (const c of Object.values(out.cats)) { c.mood = percent(c.mood, 70); c.energy = percent(c.energy, 80); }
   // `deleted` maps a cat the player does not want to its saved record, or to null when it was never adopted.
   out.deleted = Object.fromEntries(Object.entries(out.deleted || {}).filter(([id]) => CATS[id] && !out.cats[id]));
   out.reviewAt = Math.max(0, Math.min(CATS.length, Math.floor(Number(out.reviewAt)) || 0));
-  if (!out.rooms[out.room]) out.room = 'cafe';
   uid = 1;
   for (const r of Object.values(out.rooms)) for (const i of r.items) i.uid = uid++;
   return out;
@@ -94,8 +112,9 @@ export const decor = () => Object.values(G.save.rooms).reduce((n, r) => n + r.it
 export const tipBonus = () => 1 + up('tips') * .1 + Math.min(1, decor() / 400);
 export const recipePrice = (id) => Math.round(RECIPE[id].price * (1 + .25 * ((G.save.recipes[id] || 1) - 1)));
 export const brewTime = () => 3 * .88 ** up('machine');
-export const spawnTime = () => 9 * .88 ** up('sign');
-export const roomCap = (id) => ROOM[id].cats + Math.floor((G.save.rooms[id].rows - ROOM[id].rows) / 2);
+export const tiles = (id = 'cafe') => G.save.rooms[id].cols * G.save.rooms[id].rows;
+export const spawnTime = () => 9 * .88 ** up('sign') / crowd(tiles());
+export const roomCap = (id) => catSpace(tiles(id));
 export const catsIn = (id) => Object.entries(G.save.cats).filter(([, c]) => c.room === id).map(([i]) => +i);
 export const owns = (id) => Object.values(G.save.rooms).some((r) => r.items.some((i) => i.id === id));
 
@@ -107,15 +126,15 @@ export const doorOf = (id) => ({ x: 3, y: G.save.rooms[id].rows - 1 });
 
 export function canPlace(roomId, it) {
   const r = G.save.rooms[roomId], d = FURN[it.id], { w, h } = foot(it);
-  if (it.x < 0 || it.y < 0 || it.x + w > COLS || it.y + h > (d.layer === 'wall' ? 1 : r.rows)) return false;
+  if (it.x < 0 || it.y < 0 || it.x + w > r.cols || it.y + h > (d.layer === 'wall' ? 1 : r.rows)) return false;
   const door = doorOf(roomId);
   if (d.layer === 'floor' && it.x <= door.x && door.x < it.x + w && it.y + h - 1 >= door.y) return false;
   return !r.items.some((o) => o.uid !== it.uid && FURN[o.id].layer === d.layer && overlap(it, o));
 }
-export function findSpot(roomId, id, nearY = 4) {
+export function findSpot(roomId, id, nearY = 4, nearX = 3.5) {
   const r = G.save.rooms[roomId]; let best = null, bd = 1e9;
-  for (let y = 0; y < r.rows; y++) for (let x = 0; x < COLS; x++) {
-    const d = Math.abs(y - nearY) + Math.abs(x + FURN[id].w / 2 - 3.5) * .6;
+  for (let y = 0; y < r.rows; y++) for (let x = 0; x < r.cols; x++) {
+    const d = Math.abs(y - nearY) + Math.abs(x + FURN[id].w / 2 - nearX) * .6;
     if (d < bd && canPlace(roomId, { uid: 0, id, x, y })) { bd = d; best = { x, y }; }
   }
   return best;
@@ -145,12 +164,12 @@ export function storeItem(roomId, it) {
 }
 
 function blocked(roomId) {
-  const r = G.save.rooms[roomId], b = Array.from({ length: r.rows }, () => Array(COLS).fill(false));
+  const r = G.save.rooms[roomId], b = Array.from({ length: r.rows }, () => Array(r.cols).fill(false));
   for (const i of r.items) if (FURN[i.id].layer === 'floor') { const { w, h } = foot(i); for (let y = i.y; y < i.y + h; y++) for (let x = i.x; x < i.x + w; x++) if (b[y]) b[y][x] = true; }
   return b;
 }
 function bfs(roomId, from, goal) {
-  const b = G.rooms[roomId].blocked, rows = b.length;
+  const b = G.rooms[roomId].blocked, rows = b.length, COLS = b[0].length;
   const start = { x: Math.max(0, Math.min(COLS - 1, Math.floor(from.x))), y: Math.max(0, Math.min(rows - 1, Math.floor(from.y))) };
   const prev = new Map([[start.y * COLS + start.x, null]]), q = [start];
   while (q.length) {
@@ -462,19 +481,17 @@ export function removeCat(i) { setCatRoom(i, null); delete G.save.cats[i]; persi
 
 // ---------------------------------------------------------------- buying
 
-export function buyRoom(id) {
-  const r = ROOM[id];
-  if (G.save.rooms[id] || !allows(r.level) || !pay(r.price)) return false;
-  G.save.rooms[id] = roomSave(r);
-  if (!G.save.walls.includes(r.wall)) G.save.walls.push(r.wall);
-  if (!G.save.floors.includes(r.floor)) G.save.floors.push(r.floor);
-  liveRoom(id); addXp(40); persist(); emit('change'); log(`Built ${r.name}`);
-  return true;
+/** What the next expansion in a direction ('cols' or 'rows') brings, or null at the largest size. */
+export function growth(side) {
+  const r = G.save.rooms.cafe, now = tiles(), size = r[side] + GROW;
+  if (size > (side === 'cols' ? MAX_COLS : MAX_ROWS)) return null;
+  const added = GROW * (side === 'cols' ? r.rows : r.cols);
+  return { added, cats: catSpace(now + added) - catSpace(now), guests: Math.round((crowd(now + added) / crowd(now) - 1) * 100), level: sizeLevel(now + added), cost: growCost(now, added) };
 }
-export function growRoom(id) {
-  const r = G.save.rooms[id], d = ROOM[id];
-  if (!r || r.rows >= d.maxRows || !pay(growCost(d, r.rows))) return false;
-  r.rows += 2; layoutChanged(id); addXp(15); persist(); emit('change');
+export function growCafe(side) {
+  const g = growth(side);
+  if (!g || !allows(g.level) || !pay(g.cost)) return false;
+  G.save.rooms.cafe[side] += GROW; layoutChanged('cafe'); addXp(g.added); persist(); emit('change'); emit('room'); log(`Cafe is now ${G.save.rooms.cafe.cols} by ${G.save.rooms.cafe.rows}`);
   return true;
 }
 export function buyRecipe(id) {
@@ -505,7 +522,7 @@ export function offline(seconds) {
   for (const c of Object.values(G.save.cats)) { c.energy += (100 - c.energy) * k; c.mood += (Math.max(65, c.mood * .9) - c.mood) * k; }
   if (seconds < 120) return null;
   const t = Math.min(seconds, 4 * 3600);
-  const seats = Object.keys(G.save.rooms).filter((id) => ROOM[id].guests).reduce((n, id) => n + guestSeats(id).length, 0);
+  const seats = guestSeats('cafe').length;
   const ids = Object.keys(G.save.recipes), avg = ids.reduce((n, id) => n + recipePrice(id), 0) / ids.length;
   const coins = Math.round(Math.min(seats / 20, 1 / spawnTime()) * avg * tipBonus() * t * .25);
   const hearts = Math.round(Object.values(G.save.cats).filter((c) => c.room).length * t / 1200);
@@ -517,7 +534,7 @@ export function offline(seconds) {
 export function step(dt) {
   G.save.stats.played += dt;
   for (const room of Object.values(G.rooms)) {
-    if (ROOM[room.id].guests && (room.guestWait -= dt) <= 0) { room.guestWait = spawnTime() * rnd(.7, 1.3); spawnGuest(room.id); }
+    if ((room.guestWait -= dt) <= 0) { room.guestWait = spawnTime() * rnd(.7, 1.3); spawnGuest(room.id); }
     for (const a of room.actors) a.type === 'cat' ? stepCat(a, room, dt) : stepGuest(a, room, dt);
     room.actors = room.actors.filter((a) => !a.gone);
   }

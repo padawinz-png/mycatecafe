@@ -1,6 +1,6 @@
 # Cat-puccino Club
 
-A cozy cat cafe game for Android. Serve guests, care for cats, arrange the furniture on a grid, attract 48 different cats and build new rooms.
+A cozy cat cafe game for Android. Serve guests, care for cats, arrange the furniture on a grid, attract 98 different cats and build new rooms.
 
 ## Install
 
@@ -22,6 +22,11 @@ The app reads `dist/latest.json` on `main` and downloads the APK next to it, so 
     scripts/release.sh 1.0.1 "What changed"
 
 This needs the Android SDK and the signing key. The key is **not** in this repository. Point `CATPUCCINO_KEYSTORE_PROPERTIES` at a file with `storeFile`, `storePassword`, `keyAlias` and `keyPassword`. Every update must use the same key, or Android refuses to install it over the old version.
+
+## Cat gallery
+
+The **Gallery** button at the top right opens every cat on one page. Cats from position `NEW_CATS` in `data.js` count as new. Deleting a cat only hides it in that player's save (`save.deleted`), and it can be brought back.
+To remove a cat for everyone, do not take it out of `CATS`, because saves refer to positions in that list.
 
 ## Mood and energy
 

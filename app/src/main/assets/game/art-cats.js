@@ -13,8 +13,9 @@ const EAR = { neutral: 3, blink: 3, asleep: 10, tired: 34, sleepy: 16, happy: 3,
 /** Colour behind each eye and the mouth, so the lines stay readable on dark fur. */
 function lines(def) {
   const on = (c) => isDark(c) ? PALE : INK;
+  if (def.pattern === 'mask') return { l: on(def.mark), r: on(def.mark), m: on(def.base) };
   const right = def.pattern === 'half' || def.pattern === 'eyepatch' ? def.mark : def.base;
-  const muzzle = def.pattern === 'siamese' || def.pattern === 'tuxedo' ? def.mark : def.pattern === 'half' && isDark(def.mark) !== isDark(def.base) ? '#999999' : def.base;
+  const muzzle = def.pattern === 'siamese' || ['tuxedo', 'blaze', 'dip'].includes(def.pattern) ? def.mark : def.pattern === 'half' && isDark(def.mark) !== isDark(def.base) ? '#999999' : def.base;
   return { l: on(def.base), r: on(right), m: on(muzzle) };
 }
 
@@ -60,13 +61,22 @@ function fur(def, h) {
     case 'eyepatch': return ell(60, y - 2, 47, 46, m, '') + (h ? '' : ell(-176, -30, 56, 48, m, ''));
     case 'spots': return (h ? [[-74, -158, 17], [-22, -182, 13], [38, -168, 18], [96, -138, 12], [-112, -112, 11], [6, -136, 9]] : [[-120, -196, 20], [-52, -222, 15], [30, -210, 20], [104, -204, 14], [-166, -136, 13], [164, -120, 18], [150, -50, 14], [-158, -58, 16]]).map(([a, b, r]) => ell(a, b, r, r * .9, m, '')).join('');
     case 'stars': return (h ? [[-70, -158, 20], [26, -168, 25], [100, -116, 15], [-112, -40, 13]] : [[-112, -198, 22], [24, -212, 26], [128, -190, 17], [-166, -84, 17], [160, -70, 20]]).map(([a, b, r]) => star(a, b, r, m)).join('');
+    case 'blaze': return p(h ? 'M-20,-215 H20 C16,-150 22,-112 44,-74 C86,-48 78,6 0,6 C-78,6 -86,-48 -44,-74 C-22,-112 -16,-150 -20,-215Z' : 'M-26,-255 H26 C20,-200 26,-164 48,-132 C108,-100 112,10 0,10 C-112,10 -108,-100 -48,-132 C-26,-164 -20,-200 -26,-255Z');
+    case 'mask': return ell(-64, y + 2, 56, 40, m, '') + ell(64, y + 2, 56, 40, m, '') + p(`M-20,${y - 26} Q0,${y - 12} 20,${y - 26} V${y + 12} Q0,${y} -20,${y + 12}Z`);
+    case 'dip': return p(h ? 'M-160,-60 Q-100,-84 -50,-66 T50,-66 T160,-60 V20 H-160Z' : 'M-230,-112 Q-150,-140 -75,-120 T75,-120 T230,-112 V20 H-230Z');
+    case 'tiger': return p(h ? 'M-13,-215 H13 L0,-142Z M-54,-215 H-26 L-34,-154Z M54,-215 H26 L34,-154Z M-150,-104 L-98,-90 L-150,-78Z M-150,-66 L-104,-56 L-150,-42Z M150,-104 L98,-90 L150,-78Z M150,-66 L104,-56 L150,-42Z' : 'M-15,-255 H15 L0,-184 Z M-66,-255 H-34 L-42,-194Z M66,-255 H34 L42,-194Z M-210,-142 L-148,-126 L-210,-110Z M-210,-96 L-154,-82 L-210,-66Z M210,-142 L148,-126 L210,-110Z M210,-96 L154,-82 L210,-66Z');
+    case 'tortie': return (h ? [[-92, -170, 46, 34, 0], [40, -186, 40, 26, 1], [116, -112, 34, 40, 0], [-118, -48, 34, 30, 1], [70, -14, 40, 22, 0], [-20, -148, 20, 14, 1]] : [[-140, -196, 60, 40, 0], [44, -226, 54, 28, 1], [170, -130, 44, 50, 0], [-180, -66, 48, 38, 1], [120, -22, 54, 26, 0], [-24, -200, 24, 15, 1]]).map(([a, b, c, d, q]) => ell(a, b, c, d, q ? def.mark2 : m, `transform="rotate(${a / 6} ${a} ${b})"`)).join('');
+    case 'moon': return g(0, h ? -160 : -210, p('M8,-24 A24,24 0 1 0 22,10 A19,19 0 1 1 8,-24Z'), 'scale(1.15)');
+    case 'brows': return ell(-54, y - 40, 15, 10, m, '') + ell(54, y - 40, 15, 10, m, '') + ell(0, y + 40, 40, 26, m, '');
+    case 'swirl': return line(h ? 'M0,-160 q8,-8 14,2 q4,16 -14,18 q-26,-2 -24,-26 q6,-28 34,-24 q34,8 30,40' : 'M0,-206 q8,-8 14,2 q4,16 -14,18 q-26,-2 -24,-26 q6,-26 34,-22 q34,8 30,40', 9, m) + line(h ? 'M-140,-74 q20,-12 30,4 M140,-74 q-20,-12 -30,4' : 'M-196,-100 q26,-14 38,6 M196,-100 q-26,-14 -38,6', 9, m);
+    case 'petals': return (h ? [[-66, -156, 1], [30, -170, 1.25], [104, -120, .8], [-112, -46, .75]] : [[-116, -194, 1.15], [30, -212, 1.35], [132, -178, .95], [-166, -70, .95], [162, -58, 1.1]]).map(([a, b, k]) => g(a, b, [0, 72, 144, 216, 288].map((r) => `<circle cx="0" cy="-10" r="7.5" transform="rotate(${r})" fill="${m}"/>`).join('') + ell(0, 0, 5, 5, def.mark2 || C.yellow, ''), `scale(${k})`)).join('');
     case 'heart': return heart(0, h ? -160 : -208, 1.5, m);
     default: return '';
   }
 }
-const earColor = (def, d) => def.pattern === 'siamese' || def.pattern === 'cap' ? def.mark : def.pattern === 'calico' ? (d < 0 ? def.mark : def.mark2) : def.pattern === 'half' && d > 0 ? def.mark : def.base;
-const tailColor = (def) => def.tail || (def.pattern === 'siamese' || def.pattern === 'calico' || def.pattern === 'half' ? def.mark : def.base);
-const pawColor = (def) => def.pattern === 'siamese' || def.pattern === 'tuxedo' ? def.mark : def.base;
+const earColor = (def, d) => ['siamese', 'cap', 'mask'].includes(def.pattern) ? def.mark : def.pattern === 'calico' || def.pattern === 'tortie' ? (d < 0 ? def.mark : def.mark2) : def.pattern === 'half' && d > 0 ? def.mark : def.base;
+const tailColor = (def) => def.tail || (['siamese', 'calico', 'half', 'mask'].includes(def.pattern) ? def.mark : def.base);
+const pawColor = (def) => ['siamese', 'tuxedo', 'blaze', 'dip', 'brows'].includes(def.pattern) ? def.mark : def.base;
 
 /** Hats and bows. `top` is the top of the head and `side` how far out the ears are. */
 function wear(acc, top, side, eye, fs) {
@@ -80,16 +90,34 @@ function wear(acc, top, side, eye, fs) {
     case 'santa': return at(0, top + 6, path('M-32,2 Q-22,-50 24,-42 Q48,-36 46,-14 Q34,-26 28,-20 L32,2Z', C.red, w) + rect(-38, -6, 76, 15, 7.5, C.paper, w) + ell(47, -10, 9, 9, C.paper, w));
     case 'wizard': return at(0, top + 4, path('M-26,2 Q-8,-24 2,-58 Q20,-26 26,2Z', C.lilac, w) + star(1, -18, 9, C.yellow) + ell(0, 4, 46, 8, C.lilac, w));
     case 'beret': return at(-10, top + 8, path('M-40,2 Q-44,-28 0,-30 Q46,-30 42,-6 Q38,6 0,6Z', C.red, w) + line('M4,-30 v-8', 5));
+    case 'sunhat': return at(0, top + 8, ell(0, 2, 56, 11, C.yellow2, w) + path('M-28,2 Q-28,-34 0,-34 Q28,-34 28,2 Q0,9 -28,2Z', C.yellow2, w) + path('M-29,-8 Q0,0 29,-8 L29,1 Q0,9 -29,1Z', C.red, s(3.5)));
+    case 'party': return at(0, top + 2, path('M-20,4 L0,-46 L20,4 Q0,10 -20,4Z', C.teal, w) + line('M-13,-12 L14,-8 M-7,-28 L8,-25', 4, C.yellow2) + ell(0, -48, 7, 7, C.red, w));
+    case 'tophat': return at(0, top + 4, rect(-20, -40, 40, 42, 3, C.dark, w) + rect(-20, -12, 40, 9, 0, C.red, s(3.5)) + ell(0, 3, 36, 7, C.dark, w));
+    case 'sailor': return at(0, top + 4, path('M-34,-10 Q-36,-30 0,-32 Q36,-30 34,-10Z', C.paper, w) + rect(-28, -13, 56, 15, 4, C.blue, w));
+    case 'mushroom': return at(0, top + 6, path('M-42,0 Q-40,-42 0,-42 Q40,-42 42,0 Q0,12 -42,0Z', C.red, w) + ell(-18, -16, 7, 6, C.paper, '') + ell(8, -28, 7, 6, C.paper, '') + ell(23, -9, 6, 5, C.paper, ''));
+    case 'berry': return at(0, top + 4, path('M-24,-12 Q-22,-34 0,-32 Q22,-34 24,-12 Q18,4 0,6 Q-18,4 -24,-12Z', C.red, w) + [[-10, -14], [2, -20], [12, -12], [0, -6]].map(([a, b]) => ell(a, b, 1.8, 2.6, C.yellow2, '')).join('') + path('M-16,-30 L-6,-34 L0,-44 L6,-34 L16,-30 L4,-25 L0,-20 L-4,-25Z', C.leaf, s(3.5)));
+    case 'orange': return at(0, top + 2, ell(0, -14, 21, 19, '#eba65c', w) + path('M0,-32 Q14,-46 24,-36 Q14,-26 0,-32Z', C.leaf, s(3.5)));
+    case 'pumpkin': return at(0, top + 2, ell(-13, -14, 15, 17, '#e39a55', w) + ell(13, -14, 15, 17, '#e39a55', w) + ell(0, -14, 13, 18, '#e39a55', w) + line('M0,-32 q2,-8 8,-9', 5, C.leaf2));
+    case 'antlers': return [-1, 1].map((d) => `<g transform="translate(${d * 34} ${top + 6}) scale(${d * 1.8} 1.8)">${line('M0,0 Q2,-22 14,-36 M4,-16 Q14,-16 22,-22', 11)}${line('M0,0 Q2,-22 14,-36 M4,-16 Q14,-16 22,-22', 4.5, C.wood)}</g>`).join('');
+    case 'phones': return line(`M${-side - 44},${eye - 18} Q${-side - 34},${top - 26} 0,${top - 28} Q${side + 34},${top - 26} ${side + 44},${eye - 18}`, 24) + line(`M${-side - 44},${eye - 18} Q${-side - 34},${top - 26} 0,${top - 28} Q${side + 34},${top - 26} ${side + 44},${eye - 18}`, 8, C.lilac) + [-1, 1].map((d) => rect(d * (side + 48) - 19, eye - 36, 38, 60, 17, C.lilac, s(10))).join('');
+    case 'bee': return [-1, 1].map((d) => `<g transform="scale(${d} 1)">${line(`M20,${top + 6} Q26,${top - 40} 52,${top - 48}`, 9)}${ell(56, top - 50, 13, 13, C.yellow, s(9))}</g>`).join('');
+    case 'chick': return at(0, top - 2, ell(0, -14, 20, 17, C.yellow2, w) + ell(-7, -17, 2, 2.4, INK, '') + ell(7, -17, 2, 2.4, INK, '') + path('M-4,-12 H4 L0,-7Z', '#eba65c', s(2)) + line('M0,-31 q2,-6 6,-6', 3.6));
+    case 'star': return star(side * .9, top + 26, 34, C.yellow, s(9));
+    case 'clip': return at(-side * .9, top + 34, `<g transform="rotate(-24)">${rect(-20, -5, 40, 10, 5, C.teal, w)}</g>` + heart(2, 0, .6, C.red, s(6)), 1.8);
+    case 'patch': return line(`M${-side - 50},${top + 60} L${side + 40},${eye + 6}`, 9) + ell(56 * fs, eye, 40, 38, C.dark, s(9));
     case 'halo': return ell(0, top - 44, 62, 17, 'none', `stroke="${INK}" stroke-width="26"`) + ell(0, top - 44, 62, 17, 'none', `stroke="${C.yellow}" stroke-width="10"`);
     case 'leaf': return at(4, top + 4, line('M0,2 Q-4,-12 0,-20', 5) + path('M0,-18 Q-30,-20 -30,-40 Q-6,-42 0,-18Z M0,-18 Q26,-18 30,-36 Q8,-42 0,-18Z', C.leaf, w));
     default: return '';
   }
 }
 const collar = (acc, w, flat) => acc === 'bell' ? line(`M${-w},-6 Q0,8 ${w},-6`, 13) + line(`M${-w},-6 Q0,8 ${w},-6`, 6, C.red) + ell(0, 7, 7, 7, C.yellow, s(3.4))
+  : acc === 'bowtie' ? path(`M0,2 L-18,-8 Q-22,3 -18,14Z M0,2 L18,-8 Q22,3 18,14Z`, C.blue, s(3.4)) + ell(0, 3, 5, 5, C.blue2, s(3))
+  : acc === 'pearls' ? Array.from({ length: 7 }, (_, i) => { const q = (i - 3) / 3; return ell(q * w, 3 - q * q * 9, 4.6, 4.6, C.paper, s(2.6)); }).join('')
   : acc === 'scarf' ? (flat ? '' : path('M8,2 L23,-1 L27,25 L10,27Z', C.red, s(3.6))) + path(`M${-w - 3},-13 Q0,7 ${w + 3},-13 L${w + 4},1 Q0,21 ${-w - 4},1Z`, C.red, s(3.6)) : '';
 
 // ---------------------------------------------------------------- head and bodies
 
+const NECK = ['bell', 'scarf', 'bowtie', 'pearls'];
 const HEAD = 'M-132,-88 C-142,-172 -92,-206 0,-206 C92,-206 142,-172 132,-88 C126,-20 76,0 0,0 C-76,0 -126,-20 -132,-88Z';
 const LOAF = 'M-195,-70 C-200,-150 -160,-205 -112,-228 C-76,-245 76,-245 112,-228 C160,-205 196,-140 194,-70 C194,-14 150,0 0,0 C-150,0 -195,-14 -195,-70Z';
 const EAR_SHAPE = 'M-46,14 L30,-88 Q42,-100 49,-85 L56,22Z';
@@ -131,8 +159,8 @@ const SQUASH = { tired: 'scale(1.06 .86)', happy: 'scale(.97 1.05)', sleepy: 'ro
 /** The cat lying down as one round shape. */
 function loaf(def, mood) {
   const d = TAIL[mood] || 'M176,-36 C236,-24 252,-70 226,-98';
-  const feet = def.acc === 'bell' || def.acc === 'scarf' ? '' : line('M-66,-3 Q-68,-34 -44,-34 Q-20,-34 -20,-3 M20,-3 Q20,-34 44,-34 Q68,-34 66,-3', 8);
-  return shadow(4, 74, -1) + g(0, 0, `<g transform="${SQUASH[mood] || ''}">${limb(d, tailColor(def), 28, 10)}${skull(def, mood, false, feet)}${def.acc === 'bell' || def.acc === 'scarf' ? g(0, -20, collar(def.acc, 44, true), 'scale(2.6)') : ''}</g>`, `scale(${LK})`) + fx(mood, 0, 0, LK);
+  const feet = NECK.includes(def.acc) ? '' : line('M-66,-3 Q-68,-34 -44,-34 Q-20,-34 -20,-3 M20,-3 Q20,-34 44,-34 Q68,-34 66,-3', 8);
+  return shadow(4, 74, -1) + g(0, 0, `<g transform="${SQUASH[mood] || ''}">${limb(d, tailColor(def), 28, 10)}${skull(def, mood, false, feet)}${NECK.includes(def.acc) ? g(0, -20, collar(def.acc, 44, true), 'scale(2.6)') : ''}</g>`, `scale(${LK})`) + fx(mood, 0, 0, LK);
 }
 
 // Marks on the smaller bodies.
@@ -144,7 +172,8 @@ const BODY = {
 function body(def, pose) {
   const b = BODY[pose], m = def.mark;
   const marks = { tabby: () => line(b.stripes, 4.2, m), calico: () => path(b.patch, def.mark2, ''), half: () => path(b.half, m, ''), eyepatch: () => ell(b.dots[0][0] + 6, b.dots[0][1], 17, 14, m, ''),
-    spots: () => b.dots.map(([x, y, r]) => ell(x, y, r, r * .9, m, '')).join(''), stars: () => b.dots.map(([x, y, r]) => star(x, y, r + 2, m)).join(''), tuxedo: () => b.bib ? ell(...b.bib, m, '') : '' }[def.pattern];
+    spots: () => b.dots.map(([x, y, r]) => ell(x, y, r, r * .9, m, '')).join(''), stars: () => b.dots.map(([x, y, r]) => star(x, y, r + 2, m)).join(''), tuxedo: () => b.bib ? ell(...b.bib, m, '') : '', blaze: () => b.bib ? ell(...b.bib, m, '') : '', tiger: () => line(b.stripes, 7.5, m), tortie: () => b.dots.map(([x, y, r], i) => ell(x, y, r * 2, r * 1.5, i % 2 ? def.mark2 : m, '')).join(''),
+    dip: () => rect(-80, -18, 170, 30, 0, m, ''), petals: () => b.dots.map(([x, y, r]) => star(x, y, r + 1, m) + ell(x, y, 2, 2, def.mark2 || C.yellow, '')).join(''), swirl: () => line(b.stripes, 3.6, m) }[def.pattern];
   return path(b.d, def.base, '') + (marks ? clip(b.d, marks()) : '') + path(b.d, 'none', s(4));
 }
 function sit(def, mood) {

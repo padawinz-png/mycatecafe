@@ -1,5 +1,5 @@
 // The debug menu: updates plus every tool needed to test the game.
-import { G, emit, level, setLevel, addXp, persist, loadGame, newSave, parseSave, offline, spawnGuest, sendVisitor, dismissVisitor, nextCats, adopt, removeCat, buyRoom, catReady, log, layoutChanged, visitor, spawnCat, guestSeats, decor, feeling, actorOf, tuckIn, wake, playNow } from './game.js';
+import { G, emit, level, setLevel, addXp, persist, loadGame, newSave, parseSave, offline, spawnGuest, sendVisitor, dismissVisitor, nextCats, adopt, removeCat, buyRoom, catReady, log, layoutChanged, visitor, spawnCat, guestSeats, decor, feeling, actorOf, restoreCat, tuckIn, wake, playNow } from './game.js';
 import { CATS, FEELINGS, FURNITURE, RECIPES, UPGRADES, WALLPAPERS, FLOORS, ROOMS, ROOM, MAX_LEVEL, xpFor } from './data.js';
 import { $, act, addSheet, head, title, refresh, toast, ask, num, esc, catUri, meters, img, closeSheet, setUpdateWaiting, welcome, sheetOpen } from './ui.js';
 import { clearSprites, spriteCount, resize } from './scene.js';
@@ -34,8 +34,8 @@ const pages = {
     + card('Step', `<p class="muted" style="margin-bottom:.6rem">Runs the real simulation at once.</p><div class="tools">${[[1, '1 s'], [10, '10 s'], [60, '1 min'], [600, '10 min']].map(([n, t]) => btn(t, 'sim', n)).join('')}</div>`)
     + card('Time away', `<p class="muted" style="margin-bottom:.6rem">Pays what you would earn with the app closed.</p><div class="tools">${[[600, '10 min'], [3600, '1 hour'], [14400, '4 hours'], [86400, '1 day']].map(([n, t]) => btn(t, 'away', n)).join('')}</div>`),
   cats: () => card('Visitor at the door', `<p class="muted" style="margin-bottom:.6rem">${visitor.actor ? `${CATS[visitor.actor.cat].name} is waiting` : `Next check in ${Math.max(0, Math.round(visitor.wait))} s. ${CATS.filter((_, i) => catReady(i)).length} cats are ready to come.`}</p><div class="tools">${btn('Send next cat', 'visit-next', '', 'green')}${btn('Random cat', 'visit-rnd')}${btn('Send away', 'visit-end', '', 'white', !visitor.actor)}</div>`)
-    + card('All cats', `<div class="tools">${btn('Bubbles on all', 'needs')}${btn('Max stars', 'love')}${btn('Unlock all', 'cats-all', '', 'green')}${btn('Remove all', 'cats-none')}</div>`)
-    + card(`Tap to add or remove (${Object.keys(G.save.cats).length}/${CATS.length})`, `<div class="minis">${CATS.map((c, i) => `<button class="${G.save.cats[i] ? 'on' : ''}" data-act="cat-flip" data-arg="${i}" aria-label="${c.name}"><img src="${catUri(i)}" alt=""></button>`).join('')}</div>`),
+    + card('All cats', `<div class="tools">${btn('Bubbles on all', 'needs')}${btn('Max stars', 'love')}${btn('Unlock all', 'cats-all', '', 'green')}${btn('Remove all', 'cats-none')}${btn('Bring back deleted', 'cats-back', '', 'white', !Object.keys(G.save.deleted).length)}</div>`)
+    + card(`Tap to add or remove (${Object.keys(G.save.cats).length}/${CATS.length - Object.keys(G.save.deleted).length})`, `<div class="minis">${CATS.map((c, i) => i in G.save.deleted ? '' : `<button class="${G.save.cats[i] ? 'on' : ''}" data-act="cat-flip" data-arg="${i}" aria-label="${c.name}"><img src="${catUri(i)}" alt=""></button>`).join('')}</div>`),
   moods: () => {
     const own = Object.keys(G.save.cats).map(Number); if (!own.includes(moodCat)) moodCat = own[0];
     const one = moodCat === undefined ? '<p class="muted">You have no cats.</p>' : `<div style="display:grid;grid-template-columns:3.6rem 1fr 3.6rem;align-items:center;justify-items:center;margin-bottom:.6rem"><button class="round" data-act="mood-cat" data-arg="-1" aria-label="Previous cat">‹</button><div style="text-align:center"><img style="height:7rem;margin:auto" src="${catUri(moodCat, G.flags.face || feeling(moodCat))}" alt=""><b>${CATS[moodCat].name}</b>: ${FEELINGS[feeling(moodCat)][0]}</div><button class="round" data-act="mood-cat" data-arg="1" aria-label="Next cat">›</button></div>
@@ -89,6 +89,7 @@ tool('needs', () => { for (const r of Object.values(G.rooms)) for (const a of r.
 tool('love', () => { for (const c of Object.values(G.save.cats)) c.love = Math.max(c.love, 200); });
 tool('cats-all', () => { for (const i of nextCats()) adopt(i, true); });
 tool('cats-none', () => ask('Remove all cats?', 'Only Caramel stays.', 'Remove', () => { for (const i of Object.keys(G.save.cats)) if (+i) removeCat(+i); refresh(); }));
+tool('cats-back', () => { for (const i of Object.keys(G.save.deleted)) restoreCat(i); });
 tool('cat-flip', (i) => { if (G.save.cats[i]) removeCat(+i); else adopt(+i, true); });
 
 // moods

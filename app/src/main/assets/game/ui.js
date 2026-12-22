@@ -1,9 +1,10 @@
 // HUD, bottom bar, edit tray and the full screen sheets.
-import { G, on, emit, level, allows, afford, up, roomCap, catsIn, recipePrice, catStars, nextCats, owns, adopt, setCatRoom, buyRoom, growRoom, buyRecipe, buyUpgrade, setStyle, placeNew, moveItem, storeItem, findSpot, canPlace, layoutChanged, persist, tipBonus, dismissVisitor, visitor, catReady, brewTime, decor, feeling, moodBonus, actorOf, careFor, pet, treat, tuckIn, wake } from './game.js';
-import { CATS, FEELINGS, FURN, FURNITURE, TABS, RECIPES, UPGRADES, WALLPAPERS, FLOORS, ROOMS, ROOM, COLS, xpFor, adoptCost, recipeUpCost, upgradeCost, growCost } from './data.js';
-import { artUri, icon, furnUri, catPortrait, catHeadIcon, mysteryCat, tree, cloud, uri } from './art.js';
+import { G, on, emit, level, allows, afford, up, roomCap, catsIn, recipePrice, catStars, nextCats, owns, adopt, setCatRoom, buyRoom, growRoom, buyRecipe, buyUpgrade, setStyle, placeNew, moveItem, storeItem, findSpot, canPlace, layoutChanged, persist, tipBonus, dismissVisitor, visitor, catReady, brewTime, decor, feeling, moodBonus, actorOf, isDeleted, deleteCat, restoreCat, careFor, pet, treat, tuckIn, wake } from './game.js';
+import { CATS, NEW_CATS, FEELINGS, FURN, FURNITURE, TABS, RECIPES, UPGRADES, WALLPAPERS, FLOORS, ROOMS, ROOM, COLS, xpFor, adoptCost, recipeUpCost, upgradeCost, growCost } from './data.js';
+import { artUri, icon, furnUri, cat, MOODS, catPortrait, catHeadIcon, mysteryCat, tree, cloud, uri } from './art.js';
 import { view, thumb, WALL } from './scene.js';
 import { sfx } from './audio.js';
+import { native } from './native.js';
 
 export const $ = (id) => document.getElementById(id);
 export const num = (n) => n >= 1e6 ? `${(n / 1e6).toFixed(1)}M` : n >= 1e4 ? `${(n / 1e3).toFixed(1).replace(/\.0$/, '')}K` : Math.floor(n).toLocaleString('en-US');
@@ -52,7 +53,7 @@ function strip() {
   if (G.editing) { $('strip').hidden = true; return; }
   $('strip').hidden = false;
   const ids = ROOMS.filter((r) => G.save.rooms[r.id]).map((r) => r.id);
-  const html = `<div class="rooms">${ids.length > 1 ? ids.map((id) => { const n = id === G.save.room ? 0 : G.rooms[id].actors.filter((a) => a.state === 'order' || a.need || a.visitor).length; return `<button class="chip ${id === G.save.room ? 'on' : ''}" data-act="room" data-arg="${id}">${ROOM[id].name}${n ? `<b>${n}</b>` : ''}</button>`; }).join('') : ''}</div><button class="round bug ${updateWaiting ? 'new' : ''}" data-act="open" data-arg="debug" aria-label="Debug menu">${img('bug')}</button>`;
+  const html = `<div class="rooms">${ids.length > 1 ? ids.map((id) => { const n = id === G.save.room ? 0 : G.rooms[id].actors.filter((a) => a.state === 'order' || a.need || a.visitor).length; return `<button class="chip ${id === G.save.room ? 'on' : ''}" data-act="room" data-arg="${id}">${ROOM[id].name}${n ? `<b>${n}</b>` : ''}</button>`; }).join('') : ''}</div><button class="chip" data-act="open" data-arg="gallery">Gallery</button><button class="round bug ${updateWaiting ? 'new' : ''}" data-act="open" data-arg="debug" aria-label="Debug menu">${img('bug')}</button>`;
   if (html !== strip.last) { const x = $('strip').querySelector('.rooms')?.scrollLeft || 0; $('strip').innerHTML = strip.last = html; $('strip').querySelector('.rooms').scrollLeft = x; }
 }
 setInterval(() => G.save && strip(), 700);
@@ -127,7 +128,7 @@ let open = null, sel = 0, shopTab = 'upgrades', plot = null;
 const sheets = {};
 export const addSheet = (name, fn, cls = '') => { sheets[name] = { fn, cls }; };
 export function openSheet(name) { if (G.editing) return; $('toast').classList.remove('on'); open = name; $('sheet').className = sheets[name].cls; $('sheet').hidden = false; $('sheet').innerHTML = ''; refresh(); }
-export function closeSheet() { open = null; $('sheet').hidden = true; $('sheet').innerHTML = ''; hud(); }
+export function closeSheet() { open = null; review = null; $('sheet').hidden = true; $('sheet').innerHTML = ''; hud(); }
 export const sheetOpen = () => open;
 export function refresh() {
   hud(); if (G.editing) tray(); if (!open) return;
@@ -135,21 +136,23 @@ export function refresh() {
   sheets[open].fn($('sheet'));
   const n = $('sheet').querySelector('.scroll'), t = $('sheet').querySelector('.tabs'); if (n) n.scrollTop = s; if (t) t.scrollLeft = tx;
 }
-act('open', openSheet); act('close', closeSheet);
+act('open', openSheet); act('close', () => { if (!endReview()) closeSheet(); });
 export const title = (t) => `<h1>${t}</h1>`;
 export const head = (left) => `<div class="head">${left}<button class="round" data-act="close" aria-label="Close">${img('close')}</button></div>`;
 
 const needText = (i) => { const d = CATS[i], miss = d.loves.find((id) => !owns(id)); return !allows(d.level) ? `Reach cozy level ${d.level}` : miss ? `Place a ${FURN[miss].name.toLowerCase()}` : 'On the way to your cafe'; };
 addSheet('album', (el) => {
+  if (isDeleted(sel)) sel = +(Object.keys(G.save.cats)[0] ?? CATS.findIndex((_, i) => !isDeleted(i)));
+  if (sel < 0) { el.innerHTML = head('') + `${title('Cat album')}<div class="card"><p style="margin-bottom:.8rem">You deleted every cat. Bring some back in the gallery.</p><button class="btn wide" data-act="open" data-arg="gallery">Gallery</button></div>`; sel = 0; return; }
   const have = Object.keys(G.save.cats).length, d = CATS[sel], own = G.save.cats[sel], next = nextCats().sort((a, b) => CATS[a].level - CATS[b].level)[0];
   const stars = (n) => `<div class="stars">${[1, 2, 3, 4, 5].map((k) => img(k <= n ? 'star' : 'starOff')).join('')}</div>`;
   const loves = `<div class="loves">${d.loves.length ? d.loves.map((id) => `<div>${furn(id)}${owns(id) ? img('check', 'got') : ''}</div>`).join('') : '<span class="muted">Everything about<br>your cafe</span>'}</div>`;
   const where = own ? (own.room ? `<button class="btn small white" data-act="rest" data-arg="${sel}">In the ${ROOM[own.room].name}</button>` : `<button class="btn small green" data-act="invite" data-arg="${sel}">Invite to ${ROOM[G.save.room].name}</button>`) : `<span class="muted">${needText(sel)}</span>`;
   const miss = next !== undefined && CATS[next].loves.find((id) => !owns(id));
-  el.innerHTML = head(`<div class="pill">${img('cat')}${have}/${CATS.length}</div><div class="pill">${img('heart')}${num(G.save.hearts)}</div>`) + `${title('Cat album')}
+  el.innerHTML = head(`<div class="pill">${img('cat')}${have}/${CATS.length - Object.keys(G.save.deleted).length}</div><div class="pill">${img('heart')}${num(G.save.hearts)}</div><button class="btn small violet" data-act="open" data-arg="gallery">${img('gallery')}Gallery</button>`) + `${title('Cat album')}
     <div class="hero"><div class="pic">${own ? `<img class="cat" src="${catUri(sel, own.mood !== undefined ? feeling(sel) : 'neutral')}" alt="">` : `<img style="height:9rem;bottom:3rem" src="${artUri('mystery', mysteryCat)}" alt="">`}</div>
     <div class="card"><h2>${own ? d.name : '???'}</h2>${stars(own ? catStars(sel) : 0)}${own ? `<span class="feel">${FEELINGS[feeling(sel)][0]}</span>${meters(own)}` : ''}${own && !d.loves.length ? '' : `<span class="muted">Loves</span>${loves}`}${where}</div></div>
-    <div class="card scroll" style="padding:.9rem"><div class="album">${CATS.map((c, i) => { const o = G.save.cats[i]; return `<button class="${i === sel ? 'on' : ''} ${o ? '' : catReady(i) ? 'q ready' : 'q'}" data-act="cat" data-arg="${i}">${o ? `<img class="c" src="${catUri(i, feeling(i))}" alt="">${o.room ? '' : img('zzz', 'z')}${c.name.split(' ').pop()}` : `<img class="c" src="${artUri('mystery', mysteryCat)}" alt="">???`}</button>`; }).join('')}</div></div>`
+    <div class="card scroll" style="padding:.9rem"><div class="album">${CATS.map((c, i) => { const o = G.save.cats[i]; if (isDeleted(i)) return ''; return `<button class="${i === sel ? 'on' : ''} ${o ? '' : catReady(i) ? 'q ready' : 'q'}" data-act="cat" data-arg="${i}">${o ? `<img class="c" src="${catUri(i, feeling(i))}" alt="">${o.room ? '' : img('zzz', 'z')}${c.name.split(' ').pop()}` : `<img class="c" src="${artUri('mystery', mysteryCat)}" alt="">???`}</button>`; }).join('')}</div></div>`
     + (next === undefined ? '' : `<div class="card hint">${miss ? furn(miss) : `<img class="f" src="${artUri('mystery', mysteryCat)}" alt="">`}<div>${needText(next)}<small>to attract the next cat</small></div>${miss && allows(FURN[miss].level) ? `<button class="btn" data-act="take-close" data-arg="${miss}">Edit</button>` : ''}</div>`);
 });
 act('take-close', (id) => { closeSheet(); startEdit(FURN[id].tab); take(id); });
@@ -168,6 +171,44 @@ function meet(i) {
 on('meet', meet);
 act('adopt', (i) => { closeModal(); if (!adopt(+i)) return; sfx('fanfare'); sel = +i; const r = G.save.cats[i].room; toast(r ? `${CATS[i].name} joined the ${ROOM[r].name}` : `${CATS[i].name} joined! Your rooms are full, so they rest at home.`); hud(); return 'quiet'; });
 on('visitor', (a) => { toast(`A new cat is at the door of the ${ROOM[a.room].name}`); sfx('meow'); });
+
+// ---------------------------------------------------------------- gallery: every cat on one page, or one at a time to keep or delete
+
+let galTab = 'new', review = null, posing = 0, lastAct = null;
+const galList = () => CATS.map((_, i) => i).filter((i) => galTab === 'deleted' ? isDeleted(i) : !isDeleted(i) && (galTab === 'all' || i >= NEW_CATS));
+const poseUri = (i, pose) => artUri(`pose:${i}:${pose}`, () => cat(CATS[i], pose, 'neutral'));
+addSheet('gallery', (el) => {
+  const gone = Object.keys(G.save.deleted).length;
+  if (review) { const i = review.list[review.at]; i === undefined ? reviewEnd(el) : reviewOne(el, i); return; }
+  const list = galList(), tabs = [['new', `New (${CATS.map((_, i) => i).filter((i) => i >= NEW_CATS && !isDeleted(i)).length})`], ['all', `All (${CATS.length - gone})`], ['deleted', `Deleted (${gone})`]];
+  const from = galTab === 'new' ? list.findIndex((i) => i >= G.save.reviewAt) : 0, resume = galTab === 'new' && G.save.reviewAt > NEW_CATS && from > 0;
+  el.innerHTML = head(`<div class="pill">${img('cat')}${CATS.length - gone} cats</div>`) + `${title('Cat gallery')}<div class="tabs">${tabs.map(([id, t]) => `<button class="${id === galTab ? 'on' : ''}" data-act="gal-tab" data-arg="${id}">${t}</button>`).join('')}</div>
+    ${galTab === 'deleted' || !list.length ? '' : `<button class="btn wide" style="margin-bottom:.8rem;flex:none" data-act="gal-start" data-arg="${resume ? list[from] : list[0]}">${resume ? `Continue at ${CATS[list[from]].name}` : 'Look one by one'}</button>`}
+    <div class="card scroll" style="padding:.9rem">${list.length ? `<div class="gallery">${list.map((i) => `<button data-act="${galTab === 'deleted' ? 'gal-back' : 'gal-start'}" data-arg="${i}"><img loading="lazy" src="${catUri(i)}" alt=""><b>${CATS[i].name}</b>${galTab === 'deleted' ? '<span class="tag g">Bring back</span>' : ''}</button>`).join('')}</div>` : `<p class="muted" style="text-align:center;padding:2rem 0">${galTab === 'deleted' ? 'No deleted cats. Cats you delete can be brought back here.' : 'No cats left here.'}</p>`}</div>
+    ${galTab === 'deleted' && gone ? '<button class="btn wide white" style="margin-top:.8rem;flex:none" data-act="gal-copy">Copy the list of names</button>' : ''}`;
+});
+function reviewOne(el, i) {
+  const d = CATS[i];
+  el.innerHTML = head(`<div class="pill" style="padding-left:1.1rem">${review.at + 1} of ${review.list.length}</div>${lastAct ? `<button class="btn small white" data-act="gal-undo">${img('undo')}Undo</button>` : ''}`) + `<div class="card review"><h2>${d.name}</h2><div class="stars">${[1, 2, 3, 4, 5].map((k) => img(k <= d.stars ? 'star' : 'starOff')).join('')}</div>
+    <button class="big" data-act="gal-mood" aria-label="Show another mood"><img src="${catUri(i, MOODS[posing])}" alt=""></button><span class="feel">${posing ? FEELINGS[MOODS[posing]][0] : 'Tap the cat to see its moods'}</span>
+    <div class="poses">${['sit', 'walk1', 'sleep'].map((p) => `<img src="${poseUri(i, p)}" alt="">`).join('')}</div>
+    <span class="muted">${G.save.cats[i] ? 'Lives with you' : `Comes at cozy level ${d.level}`}</span>${d.loves.length ? `<span class="muted">Loves</span><div class="loves">${d.loves.map((id) => `<div>${furn(id)}</div>`).join('')}</div>` : ''}</div>
+    <div class="choose"><button class="btn red" data-act="gal-delete">Delete</button><button class="btn green" data-act="gal-skip">Skip</button></div><p class="muted" style="text-align:center;flex:none;margin-top:.6rem">Skip keeps the cat. Deleted cats can be brought back.</p>`;
+}
+function reviewEnd(el) {
+  el.innerHTML = head(lastAct ? `<button class="btn small white" data-act="gal-undo">${img('undo')}Undo</button>` : '') + `<div class="card review"><h2>That was the last cat</h2><p class="muted">You kept ${review.list.filter((i) => !isDeleted(i)).length} and deleted ${review.list.filter(isDeleted).length}.</p><button class="btn wide green" data-act="close">Back to the gallery</button></div>`;
+}
+const turn = (by) => { review.at += by; posing = 0; const i = review.list[review.at]; if (galTab === 'new') G.save.reviewAt = i ?? 0; persist(); refresh(); };
+act('gal-tab', (t) => { galTab = t; $('sheet').innerHTML = ''; refresh(); });
+act('gal-start', (i) => { const list = galList(); review = { list, at: list.indexOf(+i) }; lastAct = null; turn(0); });
+act('gal-mood', () => { posing = (posing + 1) % MOODS.length; refresh(); });
+act('gal-skip', () => { lastAct = { i: null }; turn(1); });
+act('gal-delete', () => { const i = review.list[review.at]; deleteCat(i); lastAct = { i }; turn(1); toast(`${CATS[i].name} is deleted`); });
+act('gal-undo', () => { if (lastAct.i !== null) restoreCat(lastAct.i); lastAct = null; turn(-1); });
+act('gal-back', (i) => { restoreCat(i); toast(`${CATS[i].name} is back`); refresh(); });
+act('gal-copy', () => { native.copy(`Deleted cats: ${Object.keys(G.save.deleted).map((i) => CATS[i].name).join(', ')}`); toast('Copied. Paste it in the chat to remove them for good.'); });
+/** Leaves the one by one view. Returns false when it was not open. */
+export function endReview() { if (open !== 'gallery' || !review) return false; review = null; $('sheet').innerHTML = ''; refresh(); return true; }
 
 addSheet('menu', (el) => {
   el.innerHTML = head(money()) + `${title('Menu')}<div class="card scroll">${RECIPES.map((r) => { const lv = G.save.recipes[r.id], ok = allows(r.level), cost = lv ? recipeUpCost(r, lv) : r.cost;

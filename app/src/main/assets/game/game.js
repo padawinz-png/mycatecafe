@@ -25,7 +25,7 @@ export function newSave() {
       item('rugCat', 1, 3), item('stoolYellow', 1, 4), item('tableTeal', 2, 4), item('stoolPurple', 4, 4, true),
       item('plantPurple', 0, 2), item('bowlFood', 5, 6),
     ] } },
-    stash: {}, cats: { 0: { room: 'cafe', love: 0, mood: 75, energy: 85 } }, recipes: { espresso: 1 }, upgrades: {},
+    stash: {}, deleted: {}, reviewAt: 0, cats: { 0: { room: 'cafe', love: 0, mood: 75, energy: 85 } }, recipes: { espresso: 1 }, upgrades: {},
     walls: ['rose'], floors: ['peach'], placed: ['counter', 'stoolYellow', 'stoolPurple', 'tableTeal', 'rugCat', 'plantPurple', 'bowlFood', 'window', 'menuBoard'],
     seenLevel: 1, tips: {}, settings: { sound: true, branch: 'main' }, stats: { served: 0, missed: 0, earned: 0, fed: 0, played: 0 }, time: Date.now(),
   };
@@ -47,6 +47,9 @@ export function parseSave(json) {
   for (const id of Object.keys(out.cats)) { if (!CATS[id]) delete out.cats[id]; else if (out.cats[id].room && !out.rooms[out.cats[id].room]) out.cats[id].room = null; }
   // Saves from before 1.1 have no mood or energy.
   for (const c of Object.values(out.cats)) { c.mood = percent(c.mood, 70); c.energy = percent(c.energy, 80); }
+  // `deleted` maps a cat the player does not want to its saved record, or to null when it was never adopted.
+  out.deleted = Object.fromEntries(Object.entries(out.deleted || {}).filter(([id]) => CATS[id] && !out.cats[id]));
+  out.reviewAt = Math.max(0, Math.min(CATS.length, Math.floor(Number(out.reviewAt)) || 0));
   if (!out.rooms[out.room]) out.room = 'cafe';
   uid = 1;
   for (const r of Object.values(out.rooms)) for (const i of r.items) i.uid = uid++;
@@ -407,8 +410,8 @@ export const catStars = (i) => Math.min(5, 1 + Math.floor(Math.sqrt((G.save.cats
 // ---------------------------------------------------------------- new cats
 
 export const visitor = { wait: 20, actor: null };
-export function catReady(i) { const d = CATS[i]; return !G.save.cats[i] && allows(d.level) && d.loves.every(owns); }
-export const nextCats = () => CATS.map((_, i) => i).filter((i) => !G.save.cats[i]);
+export function catReady(i) { const d = CATS[i]; return !G.save.cats[i] && !isDeleted(i) && allows(d.level) && d.loves.every(owns); }
+export const nextCats = () => CATS.map((_, i) => i).filter((i) => !G.save.cats[i] && !isDeleted(i));
 export function sendVisitor(i) {
   if (visitor.actor) dismissVisitor();
   const roomId = G.save.room, a = spawnCat(roomId, i), door = doorOf(roomId);
@@ -419,7 +422,7 @@ export function sendVisitor(i) {
 export function dismissVisitor() { const a = visitor.actor; if (a) G.rooms[a.room].actors = G.rooms[a.room].actors.filter((o) => o !== a); visitor.actor = null; visitor.wait = 40; }
 export function adopt(i, freebie = false) {
   const cost = freebie || G.flags.free ? 0 : adoptCost(CATS[i]);
-  if (G.save.cats[i] || G.save.hearts < cost) return false;
+  if (G.save.cats[i] || isDeleted(i) || G.save.hearts < cost) return false;
   G.save.hearts -= cost;
   const roomId = [G.save.room, ...Object.keys(G.save.rooms)].find((id) => catsIn(id).length < roomCap(id)) || null;
   G.save.cats[i] = { room: roomId, love: 0, mood: 80, energy: 90 };
@@ -436,6 +439,23 @@ export function setCatRoom(i, roomId) {
   if (c.room) G.rooms[c.room].actors = G.rooms[c.room].actors.filter((a) => a.cat !== i || a.type !== 'cat');
   c.room = roomId; if (roomId) spawnCat(roomId, i);
   persist(); emit('change');
+  return true;
+}
+export const isDeleted = (i) => i in G.save.deleted;
+/** Takes a cat out of the game for this player. Its hearts and mood are kept in case it is brought back. */
+export function deleteCat(i) {
+  if (isDeleted(i)) return false;
+  if (visitor.actor?.cat === +i) dismissVisitor();
+  const c = G.save.cats[i] ? { ...G.save.cats[i] } : null;
+  if (c) removeCat(i);
+  G.save.deleted[i] = c; persist(); emit('change'); log(`Deleted ${CATS[i].name}`);
+  return true;
+}
+export function restoreCat(i) {
+  if (!isDeleted(i)) return false;
+  const c = G.save.deleted[i]; delete G.save.deleted[i];
+  if (c) { G.save.cats[i] = { ...c, room: null }; if (c.room && G.save.rooms[c.room]) setCatRoom(i, c.room); }
+  persist(); emit('change'); log(`Brought back ${CATS[i].name}`);
   return true;
 }
 export function removeCat(i) { setCatRoom(i, null); delete G.save.cats[i]; persist(); emit('change'); }

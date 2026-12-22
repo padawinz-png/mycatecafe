@@ -23,7 +23,7 @@ const TYPES = { '.html': 'text/html', '.js': 'text/javascript', '.css': 'text/cs
   await page.goto(url); await page.waitForTimeout(600);
   const rules = await page.evaluate(async () => {
     const g = await import('./game.js'), D = await import('./data.js'), S = () => g.G.save, o = {};
-    o['48 cats, all with real furniture'] = D.CATS.length === 48 && D.CATS.every((c) => c.loves.every((l) => D.FURN[l]));
+    o['98 cats, all different and with real furniture'] = D.CATS.length === 98 && new Set(D.CATS.map((c) => c.name)).size === 98 && D.CATS.every((c) => c.loves.every((l) => D.FURN[l]));
     o['overlap refused'] = !g.canPlace('cafe', { uid: 0, id: 'sofa', x: 0, y: 1 });
     o['door mat kept clear'] = !g.canPlace('cafe', { uid: 0, id: 'stoolTeal', x: 3, y: 7 });
     o['out of bounds refused'] = !g.canPlace('cafe', { uid: 0, id: 'sofa', x: 6, y: 5 });
@@ -59,6 +59,11 @@ const TYPES = { '.html': 'text/html', '.js': 'text/javascript', '.css': 'text/cs
     kitty.energy = 10; kitty.mood = 10; g.offline(3600); o['cats recover while you are away'] = kitty.energy > 95 && kitty.mood >= 60;
     S().cats[0].room = null; kitty.energy = 20; g.loadGame(S()); run(20); o['cats at home rest'] = kitty.energy > 30; g.adopt(1, true);
     o['toys can be played with'] = !g.playNow(g.actorOf(1)) && (g.placeNew('cafe', 'yarn', 5, 2), g.layoutChanged('cafe'), g.playNow(g.actorOf(1)));
+    g.loadGame(g.newSave()); g.adopt(50, true); S().cats[50].love = 33; g.sendVisitor(60);
+    o['deleting takes a cat out of the game'] = g.deleteCat(50) && g.deleteCat(60) && !S().cats[50] && !g.actorOf(50) && !g.visitor.actor && !g.adopt(60, true) && !g.nextCats().includes(60);
+    g.loadGame(g.parseSave(JSON.stringify(S()))); o['deleted cats stay deleted after a restart'] = g.isDeleted(50) && g.isDeleted(60) && !g.catReady(60);
+    g.restoreCat(50); g.restoreCat(60); o['a deleted cat comes back as it was'] = S().cats[50].love === 33 && !!g.actorOf(50) && !S().cats[60] && g.nextCats().includes(60);
+    const before = JSON.parse(JSON.stringify(S())); delete before.deleted; delete before.reviewAt; g.loadGame(g.parseSave(before)); o['1.1 saves load'] = !g.isDeleted(0) && S().reviewAt === 0;
     // Every drawing must be valid
     const pics = D.CATS.flatMap((d) => [A.catPortrait(d), A.cat(d, 'sleep')]).concat(A.MOODS.flatMap((f) => ['sit', 'loaf', 'walk1', 'walk2'].map((k) => A.cat(D.CATS[5], k, f))), D.GUESTS.flatMap((d) => ['stand', 'walk1', 'seat', 'drink'].map((k) => A.guest(d, k))), Object.keys(A.FURN_ART).map(A.furniture), Object.values(A.ICON).map((f) => f()));
     const xml = new DOMParser(); o[`${pics.length} drawings are valid`] = pics.every((s) => !/undefined|NaN/.test(s) && !xml.parseFromString(s, 'image/svg+xml').querySelector('parsererror')) && D.FURNITURE.every((d) => A.FURN_ART[d.id]) && D.RECIPES.concat(D.UPGRADES.map((u) => ({ id: u.icon }))).every((r) => A.ICON[r.id]);
@@ -83,7 +88,7 @@ const TYPES = { '.html': 'text/html', '.js': 'text/javascript', '.css': 'text/cs
   await act('c-nap'); await page.waitForTimeout(300); ok('nap button works', await read('G.rooms.cafe.actors.some((a) => a.cat === 0 && (a.pose === "sleep" || a.goal))'));
   await act('open', 'debug'); await act('dtab', 'world'); await act('room-get', 'all'); await act('stash', '1');
   await act('dtab', 'cats'); await act('cats-all'); await act('needs'); await act('dtab', 'guests'); await act('guest', '40'); await act('close');
-  ok('debug unlocks rooms and cats', await read('Object.keys(G.save.rooms).length') === 6 && await read('Object.keys(G.save.cats).length') === 48);
+  ok('debug unlocks rooms and cats', await read('Object.keys(G.save.rooms).length') === 6 && await read('Object.keys(G.save.cats).length') === 98);
   await page.waitForTimeout(500);
   while (await page.locator('#modal:not([hidden])').count()) await act('modal-close');
   await act('edit'); await act('tab', 'cats'); await act('take', 'tower');
@@ -94,6 +99,12 @@ const TYPES = { '.html': 'text/html', '.js': 'text/javascript', '.css': 'text/cs
   const n = await read('G.save.rooms.cafe.items.length');
   if (!await page.locator('[data-act="h-ok"].bad').count()) { await act('h-ok'); ok('furniture places', await read('G.save.rooms.cafe.items.length') === n + 1); } else await act('h-no');
   await tap(1.5, .8); ok('tap picks furniture up', await read('game.view.held?.id') === 'counter'); await act('h-no'); await act('done');
+  await act('open', 'gallery'); ok('gallery shows the 50 new cats', await page.locator('.gallery button').count() === 50);
+  await act('gal-start', '48'); await act('gal-mood'); await act('gal-skip'); await act('gal-delete'); await act('gal-delete');
+  ok('skip keeps and delete removes', await read('!!G.save.cats[48] && !G.save.cats[49] && !G.save.cats[50] && Object.keys(G.save.deleted).length === 2'));
+  await act('gal-undo'); ok('undo brings the last cat back', await read('!!G.save.cats[50]'));
+  await page.evaluate(() => onBack()); await act('gal-tab', 'deleted'); await act('gal-back', '49'); ok('deleted cats can be brought back', await read('!!G.save.cats[49] && !Object.keys(G.save.deleted).length'));
+  await act('gal-tab', 'new'); ok('review continues where it stopped', (await page.locator('[data-act="gal-start"]').first().textContent()).includes('Continue at Pancake')); await act('close');
   for (const s of ['album', 'menu', 'shop', 'map']) { await act('open', s); await page.waitForTimeout(300); await act('close'); }
   await browser.close(); server.close();
   console.log(bad ? `${bad} failed` : 'ALL GOOD'); process.exit(bad ? 1 : 0);

@@ -1,13 +1,12 @@
 {
-  "versionCode": 10100,
-  "versionName": "1.1.0",
-  "file": "cat-puccino-club-1.1.0.apk",
-  "size": 243787,
-  "sha256": "52ea59f401b470d8a8e218a93bf030672d361572bfef6b38176178d93eb8489c",
+  "versionCode": 10200,
+  "versionName": "1.2.0",
+  "file": "cat-puccino-club-1.2.0.apk",
+  "size": 249367,
+  "sha256": "727a1f0e34bf7b29b9808513e14405e2f9abb8209438d5039dd2f15f5121da61",
   "notes": [
-    "New Soft doodle look for every cat, person, room and menu",
-    "Customers and the barista are now people",
-    "Every cat has a mood and energy: pet, feed and let them nap",
-    "Mood tools in the debug menu"
+    "50 new cats with new fur patterns, hats and more",
+    "Gallery: see every cat, then skip or delete them one by one",
+    "Deleted cats can be brought back"
   ]
 }

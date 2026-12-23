@@ -9,7 +9,7 @@ After that, update inside the game: tap the bug button at the top right, then **
 
 ## How it is built
 
-- `app/src/main/assets/game` is the game itself: plain JavaScript on a canvas, with all art drawn as SVG in the `art-*.js` files (cats, people, furniture, icons). The first 98 cats are in `data.js` and the 300 after them are in `data-cats.js`, one line each. Their fur patterns and clothes are in `art-cats.js` and `art-cats-extra.js`. Furniture is in `art-furniture.js` and `art-items.js`, with shared pieces in `art-parts.js`.
+- `app/src/main/assets/game` is the game itself: plain JavaScript on a canvas, with all art drawn as SVG in the `art-*.js` files (cats, people, furniture, icons). The first 98 cats are in `data.js` and the 300 after them are in `data-cats.js`, one line each. Their fur patterns and clothes are in `art-cats.js`, `art-cats-extra.js` and `art-cats-back.js`, which has the big things behind a cat such as wings. Furniture is in `art-furniture.js` and `art-items.js`, with shared pieces in `art-parts.js`.
   - `data.js` holds the cats, furniture, prices and levels. `game.js` holds the rules, `scene.js` draws and handles touch, `ui.js` has the screens and `debug.js` has the debug menu.
 - `app/src/main/java` is the Android shell: saving, vibration and the updater.
 

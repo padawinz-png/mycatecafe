@@ -37,7 +37,7 @@ export const FUR = {
 /** Patterns whose ears and tail have the colour of the mark. */
 export const DIPPED = ['tips', 'drip', 'crown', 'cheeks'];
 
-const mini = (x, y, body, k = 1) => g(x, y, body, `scale(${k})`);
+const leafmark = (x, y) => path(`M${x - 10},${y + 6} Q${x - 10},${y - 10} ${x + 10},${y - 8} Q${x + 10},${y + 8} ${x - 10},${y + 6}Z`, C.paper, '') + line(`M${x - 10},${y + 7} L${x + 4},${y - 4}`, 2.4, GREEN);
 const cap = (c) => path('M-32,2 Q-34,-32 0,-32 Q34,-32 32,2Z', c, w);
 /** Hats, drawn around the middle of the top of the head and shown twice as large. `c` is the colour that was asked for, if any. */
 export const HATS = {
@@ -86,6 +86,24 @@ export const HATS = {
   dragon: (c = GREEN) => pair(() => path('M22,2 Q22,-20 40,-34 Q44,-16 40,2Z', C.yellow2, w)) + many([[-14, 22], [0, 32], [14, 22]], (x, h) => path(`M${x - 9},4 L${x},${-h} L${x + 9},4Z`, c, w)),
   planet: (c = '#e8a88c') => ell(0, -26, 19, 19, c, w) + path('M-18,-20 Q-40,-6 -30,-4 Q-6,-6 20,-26 Q42,-44 28,-42 Q24,-42 18,-38', 'none', s(9)) + path('M-18,-20 Q-40,-6 -30,-4 Q-6,-6 20,-26 Q42,-44 28,-42 Q24,-42 18,-38', 'none', `stroke="${C.yellow2}" stroke-width="3.6" stroke-linecap="round"`) + line('M0,-6 V2', 5),
   shell: (c = '#f4bdb0') => path('M-9,6 Q-40,-2 -32,-24 Q-22,-42 0,-42 Q22,-42 32,-24 Q40,-2 9,6Z', c, w) + line('M0,3 V-36 M-5,3 L-20,-30 M5,3 L20,-30', 3.4),
+  gem: (c = ORANGE) => path('M-30,-22 L-18,-38 H18 L30,-22 L0,8Z', c, w) + path('M-12,-22 L0,-36 L12,-22 L0,4Z', mix(c, C.paper, .5), '') + line('M-30,-22 H30', 3) + star(28, -44, 6, C.yellow2, s(2.4)),
+  bellflower: (c = C.blue) => line('M0,-34 Q2,-50 18,-52', 6) + path('M-36,8 Q-24,-2 -24,-18 Q-22,-38 0,-38 Q22,-38 24,-18 Q24,-2 36,8 Q22,4 14,12 Q6,2 0,10 Q-6,2 -14,12 Q-22,4 -36,8Z', c, w) + line('M-10,-28 Q-14,-12 -14,2 M10,-28 Q14,-12 14,2 M0,-30 V0', 3, mix(c, C.paper, .5)) + path('M18,-52 Q30,-66 40,-52 Q30,-44 18,-52Z', GREEN, t),
+  celery: (c = GREEN) => many([[-15, -14], [15, 14], [0, 0]], (x, a) => `<g transform="translate(${x} 4) rotate(${a})">${path('M-8,2 L-6,-34 H6 L8,2Z', mix(c, C.paper, .4), w)}${line('M0,-2 V-28', 2.6, c)}${path('M0,-30 Q-22,-34 -15,-46 Q-14,-60 0,-58 Q14,-60 15,-46 Q22,-34 0,-30Z', c, w)}</g>`),
+  fruitbasket: () => path('M4,-20 Q24,-56 44,-44 Q36,-20 10,-8Z', C.yellow, w) + many([[-26, -26], [-14, -32], [-20, -16], [-32, -14]], (x, y) => ell(x, y, 8, 8, C.lilac, t)) + ell(4, -28, 14, 13, C.red, w) + path('M4,-40 Q12,-52 20,-44 Q14,-36 4,-40Z', GREEN, t) + path('M-42,-10 H42 Q36,10 0,10 Q-36,10 -42,-10Z', C.wood2, w) + line('M-30,-2 H30 M-18,-9 V6 M0,-9 V8 M18,-9 V6', 3),
+  galea: (c = C.red) => path('M-46,-22 Q-40,-62 0,-62 Q40,-62 46,-22 L34,-22 Q30,-42 0,-42 Q-30,-42 -34,-22Z', c, w) + line('M-30,-50 L-24,-38 M-12,-60 V-44 M12,-60 V-44 M30,-50 L24,-38', 3) + path('M-36,6 Q-38,-42 0,-42 Q38,-42 36,6 L24,2 Q0,-10 -24,2Z', GOLD, w),
+  teapot: (c = '#8fb0a0') => path('M34,-16 Q54,-18 56,-38 L66,-34 Q62,-4 30,0Z', c, w) + path('M-32,-22 Q-58,-28 -54,-8 Q-50,6 -30,0', 'none', s(12)) + path('M-32,-22 Q-58,-28 -54,-8 Q-50,6 -30,0', 'none', `stroke="${c}" stroke-width="5"`) + path('M-36,-12 Q-34,-36 0,-36 Q34,-36 36,-12 Q34,8 0,8 Q-34,8 -36,-12Z', c, w) + ell(0, -36, 20, 5, mix(c, C.paper, .4), t) + ell(0, -44, 6, 6, c, t) + leafmark(0, -14) + line('M58,-48 q-6,-8 0,-14 q6,-6 0,-13', 3.4),
+  robinhat: (c = GREEN) => path('M-46,4 Q-30,-34 4,-40 L56,2 Q0,-8 -46,4Z', c, w) + path('M-46,4 Q0,-10 56,2 L46,-7 Q0,-18 -36,-8Z', mix(c, INK, .25), t) + `<g transform="translate(-8 -14) rotate(-38)">${path('M0,2 Q-12,-16 0,-46 Q12,-16 0,2Z', C.red, w)}${line('M0,0 V-32', 3)}</g>`,
+  magichat: (c = C.dark) => pair(() => `<g transform="translate(9 -52) rotate(9)">${path('M-7,4 Q-10,-32 0,-34 Q10,-32 7,4Z', C.paper, w)}${path('M-3,0 Q-4,-24 0,-26 Q4,-24 3,0Z', C.pink, '')}</g>`) + ell(0, -46, 20, 15, C.paper, w) + ell(-7, -49, 2.4, 3, INK, '') + ell(7, -49, 2.4, 3, INK, '') + ell(0, -44, 2.6, 2, C.red, '') + path('M-30,-40 H30 L24,2 H-24Z', c, w) + path('M-27,-16 H27 L25,-5 H-25Z', C.lilac, t) + ell(0, 4, 40, 7, c, w),
+  wig: (c = C.lilac2) => many([[-46, 6, 13], [46, 6, 13], [-44, -14, 14], [44, -14, 14], [-30, -32, 15], [30, -32, 15]], (x, y, r) => ell(x, y, r, r, c, w) + line(`M${x - 5},${y + 2} q5,-9 10,0`, 3)) + ell(0, -34, 26, 28, c, w) + ell(0, -60, 16, 14, c, w) + line('M-12,-40 Q0,-56 12,-40 M-14,-24 Q0,-40 14,-24', 3) + path('M0,-14 L-14,-23 Q-18,-14 -14,-5Z M0,-14 L14,-23 Q18,-14 14,-5Z', C.red, t),
+  canopy: (c = C.red) => line('M0,-54 V-70', 5) + path('M0,-72 H18 L12,-66 L18,-60 H0Z', C.yellow, t) + path('M-50,-10 Q-20,-24 0,-56 Q20,-24 50,-10Z', C.paper, w) + path('M-50,-10 Q-20,-24 0,-56 Q-12,-24 -26,-10Z M-9,-10 Q-4,-30 0,-56 Q4,-30 9,-10Z M50,-10 Q20,-24 0,-56 Q12,-24 26,-10Z', c, t) + many([[-42, 1], [-25, 0], [-8, 1], [9, 0], [26, 1], [42, 0]], (x, o) => path(`M${x - 8.5},-11 h17 v6 q-8.5,14 -17,0Z`, o ? c : C.yellow2, t)),
+  cobra: (c = GOLD) => path('M-46,6 Q0,-16 46,6 L44,-6 Q0,-28 -44,-6Z', c, w) + path('M-6,-14 Q-20,-30 -14,-44 Q0,-60 14,-44 Q20,-30 6,-14 Q0,-8 -6,-14Z', C.teal, w) + path('M-5,-16 Q-10,-30 0,-34 Q10,-30 5,-16Z', C.yellow2, '') + ell(-6, -43, 2.2, 2.8, INK, '') + ell(6, -43, 2.2, 2.8, INK, '') + line('M0,-37 v5', 2.6, C.red),
+  bat: (c = '#7d6384') => pair(() => path('M8,-18 Q24,-46 50,-40 Q42,-28 46,-14 Q34,-20 28,-8 Q18,-14 8,-4Z', c, w)) + pair(() => path('M4,-26 L12,-42 L15,-22Z', c, t)) + ell(0, -16, 16, 15, c, w) + ell(-6, -18, 2.6, 3, C.yellow2, '') + ell(6, -18, 2.6, 3, C.yellow2, '') + path('M-5,-10 h4 l-2,5Z M1,-10 h4 l-2,5Z', C.paper, ''),
+  turban: (c = C.lilac) => `<g transform="translate(4 -34) rotate(10)">${path('M0,2 Q-14,-18 0,-42 Q14,-18 0,2Z', C.teal, w)}${ell(0, -22, 5, 7, C.yellow, t)}</g>` + path('M-46,0 Q-50,-34 0,-38 Q50,-34 46,0 Q0,12 -46,0Z', c, w) + line('M-44,-10 Q-6,-14 8,-37 M-30,4 Q12,-4 34,-29 M4,7 Q32,0 46,-12', 3.6) + path('M0,-28 L9,-17 L0,-6 L-9,-17Z', C.red, t),
+  kabuto: (c = '#94606c') => path('M-6,-28 Q-46,-34 -44,-70 Q-24,-46 0,-44 Q24,-46 44,-70 Q46,-34 6,-28Z', GOLD, w) + path('M-36,-4 Q-36,-40 0,-40 Q36,-40 36,-4Z', c, w) + path('M-36,-10 L-60,10 L-42,14 Q0,-6 42,14 L60,10 L36,-10 Q0,-22 -36,-10Z', mix(c, INK, .25), w) + ell(0, -24, 8, 8, C.red, t),
+  onigiri: () => path('M-32,2 Q-36,-6 -10,-42 Q0,-52 10,-42 Q36,-6 32,2 Q0,10 -32,2Z', C.paper, w) + path('M-13,-18 H13 V5 Q0,8 -13,5Z', '#5c6b5c', t) + ell(-14, -24, 2, 2, INK, '') + ell(12, -26, 2, 2, INK, ''),
+  tofu: () => path('M-32,-22 L-20,-36 H36 L28,-22Z', C.paper, w) + path('M28,-22 L36,-36 V-8 L28,4Z', '#e9dfcc', w) + rect(-32, -22, 60, 26, 3, C.paper, w) + path('M-20,-22 Q-22,-34 2,-34 Q24,-34 20,-24 Q20,-10 13,-12 Q9,-20 2,-20 Q-4,-20 -6,-8 Q-12,-4 -14,-20Z', '#b9805a', t) + many([[-8, -29], [4, -30], [12, -27]], (x, y) => ell(x, y, 4, 3, GREEN, s(2.2))),
+  apricot: (c = '#f0a660') => path('M0,-44 Q-10,-50 0,-36 Q-36,-46 -34,-14 Q-30,10 0,6 Q30,10 34,-14 Q36,-46 0,-36Z', c, w) + line('M0,-36 Q-10,-18 -2,2', 3.4) + line('M0,-36 V-48', 5) + path('M0,-46 Q14,-64 32,-52 Q20,-38 0,-46Z', GREEN, t) + ell(19, -18, 7, 9, C.red, 'opacity=".45"'),
+  pearl: () => ell(0, -18, 23, 23, C.paper, w) + ell(5, -12, 14, 14, '#ece2ea', '') + ell(-8, -26, 6, 5, C.paper, ''),
   snowmanhat: () => ell(0, -8, 20, 15, C.paper, w) + ell(0, -32, 14, 13, C.paper, w) + ell(-5, -34, 1.8, 2, INK, '') + ell(5, -34, 1.8, 2, INK, '') + path('M0,-31 l9,3 l-9,2Z', ORANGE, '') + path('M-14,-23 Q0,-17 14,-23 V-18 Q0,-12 -14,-18Z', C.red, s(2.6)),
 };
 /** Things on the face. (0,0) is the middle of the eye line, the eyes are 67 out and `wide` is half the width of the head there. */
@@ -95,21 +113,18 @@ export const FACE = {
   goggles: (c = C.yellow, wide) => line(`M${-wide},-6 H-112 M${wide},-6 H112`, 16) + pair(() => ell(67, 0, 48, 42, c, s(8)) + ell(67, 0, 34, 29, '#d9eef2', s(5)) + line('M50,-10 L62,-20', 6, C.paper) + ell(67, 0, 8.5, 9, INK, '')) + line('M-18,0 H18', 12),
   monocle: (c = GOLD) => `<circle cx="67" cy="0" r="42" fill="#ffffff" fill-opacity=".35" stroke="${INK}" stroke-width="15"/><circle cx="67" cy="0" r="42" fill="none" stroke="${c}" stroke-width="6"/>` + line('M104,20 Q124,50 112,84', 5, c),
   ninja: (c = C.dark, wide) => path(`M${-wide},-66 Q0,-34 ${wide},-66 V-34 Q0,-8 ${-wide},-34Z`, c, s(7)) + rect(-30, -58, 60, 28, 6, C.steel, s(6)) + star(0, -43, 10, C.paper),
+  heromask: (c = C.red, wide) => path(`M${-wide},-30 Q-60,-48 0,-20 Q60,-48 ${wide},-30 V2 Q90,40 40,28 Q14,22 0,8 Q-14,22 -40,28 Q-90,40 ${-wide},2Z`, c, s(6)) + pair(() => ell(67, 0, 23, 19, C.paper, s(5)) + ell(67, 0, 8.5, 9, INK, '')),
+  dragonwhiskers: (c = GOLD) => pair(() => line('M22,42 C70,60 110,30 150,44 C190,60 200,20 176,12', 13) + line('M22,42 C70,60 110,30 150,44 C190,60 200,20 176,12', 5, c)),
   freckles: () => many([[-82, 34], [-68, 42], [-56, 34], [82, 34], [68, 42], [56, 34]], (x, y) => ell(x, y, 4, 4, '#b97a5c', '')),
   stache: (c = '#7a5a4a') => path('M0,26 Q-22,10 -52,24 Q-70,32 -78,20 Q-74,50 -44,48 Q-14,46 0,34 Q14,46 44,48 Q74,50 78,20 Q70,32 52,24 Q22,10 0,26Z', c, s(5)),
 };
 /** A pair of things beside the head: (0,0) is the head's middle, `side` the distance to the ears. */
 export const SIDES = {
   pigtails: (c = C.red) => (side, top) => pair(() => g(side * 1.62, top + 40, path('M0,0 L-20,-15 Q-26,0 -20,15Z M0,0 L20,-15 Q26,0 20,15Z', c, w) + ell(0, 0, 6, 6, C.paper, w), 'rotate(70) scale(1.7)')),
-  earrings: (c = GOLD) => (side, top) => pair(() => ell(side * 1.55, top + 60, 13, 13, c, s(8)) + ell(side * 1.55, top + 86, 9, 12, C.pink, s(7))),
 };
 /** Things around the neck, at the size of a small cat. `wd` is half the width of the neck. */
 export const NECKWEAR = {
   tie: (c = C.blue) => path('M-6,-6 H6 L5,2 L10,20 L0,28 L-10,20 L-5,2Z', c, s(3.4)) + line('M-7,14 L4,24 M-5,6 L8,16', 2.6, C.paper),
-  lei: (c = C.pink) => (wd) => Array.from({ length: 7 }, (_, i) => { const q = (i - 3) / 3; return g(q * wd, 3 - q * q * 9, round(5, 3.8, (x, y) => ell(x, y, 3.4, 3.4, [c, C.yellow, C.paper][i % 3], s(1.8))) + ell(0, 0, 2, 2, ORANGE, '')); }).join(''),
-  medal: (c = GOLD) => path('M-12,-8 L-2,10 H2 L12,-8 L6,-10 L0,2 L-6,-10Z', C.blue, s(3)) + ell(0, 14, 9.5, 9.5, c, s(3.4)) + star(0, 14, 6, C.paper),
-  cape: (c = C.red) => (wd) => path(`M${-wd - 2},-8 Q0,6 ${wd + 2},-8 L${wd + 9},5 Q0,24 ${-wd - 9},5Z`, c, s(3.6)) + ell(0, 2, 5.5, 5.5, C.yellow, s(3)),
   bib: (c = C.paper) => path('M-20,-6 Q0,5 20,-6 Q24,22 0,24 Q-24,22 -20,-6Z', c, s(3.4)) + heart(0, 12, .4, C.red),
-  leafcollar: (c = GREEN) => (wd) => Array.from({ length: 7 }, (_, i) => { const q = (i - 3) / 3; return `<path transform="translate(${(q * wd).toFixed(1)} ${(3 - q * q * 9).toFixed(1)}) rotate(${q * -50})" d="M0,-7 Q8,1 0,10 Q-8,1 0,-7Z" fill="${i % 2 ? c : mix(c, C.paper, .35)}" ${s(2.4)}/>`; }).join(''),
   camera: (c = C.dark) => line('M-24,-7 Q0,8 24,-7', 3.6) + rect(-14, 1, 28, 19, 4, c, s(3.2)) + ell(0, 11, 6.4, 6.4, C.blue3, s(2.8)) + rect(6, -2, 6, 4, 1, C.red, s(2)),
 };

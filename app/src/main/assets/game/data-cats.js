@@ -111,7 +111,7 @@ Tango | orange badger cream | | scratcher
 `;
 const UNCOMMON = `
 Agatha | gray tabby coal | glasses | bookshelf cuckoo
-Amber | honey flame rust | bell | candles
+Amber | honey flame rust | gem orange | candles
 Archie | tan cheeks brown | tie red | chairPlaid
 Banjo | rust blaze butter | cowboy | rocker
 Barista Bo | espresso drip tan | bib | teaCart mugRack
@@ -121,19 +121,19 @@ Bess | white calico rust coal | bow blue | chairRattan
 Biggles | tan mask brown | goggles | suitcases globe
 Birdie | cream tips sky | bird | windowArch
 Blossom | pink petals white rose | flower | sakura
-Bluebell | denim petals sky white | bell gold | tulipBox
+Bluebell | denim petals sky white | bellflower denim | tulipBox
 Bruno | choco cap espresso | ballcap red | stoolDiner
 Bumble | lemon badger coal | bee | sunflower lavender
 Cactus Jack | leaf seeds cream | cowboy brown | cactus postCactus
 Camper | sage patchwork moss tan | bucket moss | lanterns suitcases
 Candy | pink swirl berry | bow violet | gumball
-Celery | sage tabby leaf | leafcollar | monstera
+Celery | sage tabby leaf | celery | monstera
 Charlie | white patchwork smoke tan | bowtie red | chairCat
 Chilli | berry dip butter | horns | tableBarrel
 Chowder | cream patchwork coral sky | shell | fishTank
 Cinderpuff | ash cap coal | scarf orange | fireplace
 Citrus | lemon cheeks orange | lemon | lemonTree
-Colette | white tuxedo coal | pearls | mirror
+Colette | white tuxedo coal | beret red+baguette | mirror
 Coral | coral dip white | shell white | fishTank
 Cosmo | navy spots sky | planet | globe
 Cranberry | berry swirl pink | beret wine | wreath
@@ -154,14 +154,14 @@ Fondue | butter drip orange | bowtie wine | tableDiner
 Forest | moss tiger espresso | acorn | bonsai
 Frida | rust brows espresso | rose | cactus
 Froggy | leaf cheeks sage | frog | rugLeaf
-Garnet | wine diamonds pink | earrings | tableFlower
+Garnet | wine diamonds pink | crystals red | tableFlower
 Gatsby | cream half smoke | tophat brown | gramophone
 Gelato | mint half pink | icecream | stoolDiner
 Gumdrop | violet spots pink | party pink | gumball
 Hattie | peach tabby rust | sunhat | garland
 Hazelnut | choco swirl tan | acorn tan | tableStump
 Heidi | white half ginger | pigtails blue | flowers rocker
-Hero | denim bolt lemon | cape | towerTree
+Hero | denim bolt lemon | herocape red+heromask red | towerTree
 Holly | white leaves leaf berry | berry | wreath
 Honeycomb | gold rings butter | bee butter | tableHoney
 Huckle | navy blaze sky | beanie orange | sofa
@@ -173,9 +173,9 @@ Jester Jo | white diamonds violet red | jester | rugPatch
 Jolly | red cheeks cream | santa | xmasTree
 Kelp | teal leaves moss leaf | octopus | fishTank
 Koala | gray cheeks white | leaf | bamboo
-Laguna | teal waves sky white | lei | palm
+Laguna | teal waves sky white | surfboard coral | palm
 Lemonade | butter seeds lemon | bucket lemon | lemonTree
-Lola | peach petals berry lemon | lei | palm
+Lola | peach petals berry lemon | fruitbasket | palm
 Lottie | rose checker white | bow white | tableGingham
 Mackerel | denim tiger navy | shark | bedShark
 Maisie | sand calico brown choco | sunflower | sunflower
@@ -202,7 +202,7 @@ Raisin | plum brows lilac | beret violet | easel
 Twilight | violet crown navy | clip lemon | moonLamp
 `;
 const RARE = `
-Aloha | coral leaves leaf teal | lei+shades | palm hammock
+Aloha | coral leaves leaf teal | palmfan+shades | palm hammock
 Astro | white rings denim | planet blue+goggles sky | globe telescope
 Aurora | navy waves teal violet | butterfly teal | moonLamp lanterns
 Baker Benny | cream cap honey | chef+bib | cakeTower tableWood
@@ -222,107 +222,107 @@ Cosmonaut | ash cosmos navy lemon | goggles white | telescope globe
 Cuckoo | tan patchwork berry moss | bird red | cuckoo clock
 Cupid | white pawmark rose | hearteyes+bow red | tableHeart rugHeart
 Detective Drew | brown checker sand | tophat brown+monocle | bookshelf armchair
-Diva | plum stars pink | shades pink+pearls | mirror piano
+Diva | plum stars pink | boa pink+shades pink | mirror piano
 DJ Whisk | ink note mint | phones teal | jukebox radio
 Dragonfruit | rose seeds coal | dragon pink | cactus plantPink
-Flamenco | red petals coal gold | rose+earrings | gramophone rugSunflower
+Flamenco | red petals coal gold | ruffles berry+rose berry | gramophone rugSunflower
 Flapjack | tan tiger brown | toast | tableDiner
 Freya | cream tabby honey | viking | tableBarrel fireplace
 Gift | mint sprinkles - | gift | xmasTree wreath
-Gladiator | honey bolt berry | viking+cape | boxCastle towerTree
+Gladiator | honey bolt berry | shield+galea | boxCastle towerTree
 Grandpa Gus | ash brows white | glasses+stache white | rocker cuckoo
 Granny Smith | leaf blaze sage | glasses+scarf berry | rocker poufKnit
-Hibiscus | peach petals red gold | flower red+lei | palm chairRattan
+Hibiscus | peach petals red gold | hibiscus red | palm chairRattan
 Iceberg | sky dip white | beanie navy+scarf sky | snowman fishTank
-Imp | wine tips coal | horns+cape coal | fireplace candles
+Imp | wine tips coal | batwings coal+horns | fireplace candles
 Inspector | smoke diamonds ash | tie+monocle | menuBoard clock
 Jellyfish | lilac waves pink white | octopus violet | fishTank stringLights
 Karate Kit | white tips coal | ninja red | tableNight bamboo
-Kimono | red flake white | rose pink+bell | sakura kotatsu
+Kimono | red flake white | fanback pink+flower | sakura kotatsu
 Kraken | navy rings teal | octopus teal+patch | fishTank tableBarrel
 Ladybug | red spots coal | bee red | rugLeaf tulipBox
 Lumi | sky flake denim | tiara sky | snowman stringLights
 Mad Hatter | violet checker lemon | tophat+bowtie lemon | teaCart tableLace
 Mariachi | espresso diamonds red | bamboohat gold+stache | radio cactus
-Mermaid | teal rings mint | shell+pearls | fishTank mirror
+Mermaid | teal rings mint | fins leaf+shell | fishTank mirror
 Monarch | orange crown coal | butterfly orange | tableFlower garland
 Mr Beans | cream seeds espresso | bowtie choco+stache | teaCart mugRack
 Mummy | sand patchwork white cream | nightcap white | boxCastle candles
 Ninja | smoke dip coal | ninja | tableNight snakePlant
-Oolong | tan waves moss cream | bamboohat+leafcollar | teaCart bonsai
-Orchid | lilac petals violet lemon | flower violet+earrings | mirror tableFlower
+Oolong | tan waves moss cream | teapot | teaCart bonsai
+Orchid | lilac petals violet lemon | orchid violet | mirror tableFlower
 Paparazzo | gray half coal | camera+shades | frameTrio signOpen
-Pharaoh | gold badger navy | fez navy+medal | rugRoyal boxCastle
+Pharaoh | gold badger navy | nemes navy | rugRoyal boxCastle
 Pierrot | white half ink | jester ink | piano moonLamp
 Pina Colada | butter tips leaf | pineapple | palm stoolDiner
 Rainy | blue clouds navy | raincloud | windowRound moonLamp
 Ranger | moss leopard espresso | bucket tan+camera | bamboo topiary
 Reindeer Rae | brown cheeks white | antlers+scarf red | wreath fireplace
-Robin | brown dip berry | feather leaf+cape leaf | towerTree topiary
-Rocket | white bolt red | goggles red+cape blue | telescope arcade
+Robin | brown dip berry | arrows+robinhat leaf | towerTree topiary
+Rocket | white bolt red | jetpack red+goggles red | telescope arcade
 Sakura | white petals rose gold | flower rose+bow rose | sakura kotatsu
 Salmon | coral waves white pink | sushi | kotatsu fishBowl
 Scholar | tan half espresso | graduate+glasses | bookshelf frameTrio
 Shiverpaw | white tiger denim | snowmanhat+scarf leaf | snowman xmasTree
 Sparky | smoke flame red lemon | firehat | fireplace arcade
-Speedy | red bolt white | goggles+medal | catWheel toyTrack
+Speedy | red bolt white | raceflags+goggles | catWheel toyTrack
 Sundae | cream drip choco | cherries | stoolDiner gumball
 `;
 const EPIC = `
-Abracadabra | ink stars gold | tophat ink+cape violet | tableNight moonLamp towerTree
-Baroness | violet diamonds lilac | tiara violet+pearls | rugRoyal chairHeart mirror
-Black Pearl | coal waves navy violet | pirate+pearls | tableBarrel fishTank
-Buttercup | lemon rainbow - | bunny lemon+lei | rugRainbow tulipBox
-Carousel | pink checker white | jester pink+pearls | rugRainbow gumball
-Cleocatra | ink badger gold | tiara gold+earrings | rugRoyal sofaCloud
+Abracadabra | ink stars gold | cards+magichat coal | tableNight moonLamp towerTree
+Baroness | violet diamonds lilac | wig | rugRoyal chairHeart mirror
+Black Pearl | coal waves navy violet | sails berry+pirate | tableBarrel fishTank
+Buttercup | lemon rainbow - | meadow+bunny lemon | rugRainbow tulipBox
+Carousel | pink checker white | canopy berry | rugRainbow gumball
+Cleocatra | ink badger gold | sunwings teal+cobra | rugRoyal sofaCloud
 Cotton Candy | pink clouds sky tail:sky | unicorn pink | sofaCloud rugCloud
-Count Clawdio | coal crown wine | cape+medal | piano candles tableNight
+Count Clawdio | coal crown wine | vampcollar red+bat | piano candles tableNight
 Daydream | sky rainbow - | nightcap sky | rugCloud bedBasket
-Dragon Lord | moss leopard gold | dragon berry+cape | boxCastle fireplace
-Duke | navy tuxedo white | crown+medal | rugRoyal armchair
-Ember | espresso flame orange lemon | horns orange+earrings | fireplace candles
-Enchantress | plum cosmos violet pink | wizard plum+earrings | moonLamp candles
+Dragon Lord | moss leopard gold | dragonwings berry+dragon berry | boxCastle fireplace
+Duke | navy tuxedo white | throne red+crown | rugRoyal armchair
+Ember | espresso flame orange lemon | flames red+horns orange | fireplace candles
+Enchantress | plum cosmos violet pink | mothwings lilac+wizard plum | moonLamp candles
 Fairy | mint petals white gold | butterfly pink+laurel | tableFlower sakura
 Firework | ink sprinkles - | party red | stringLights arcade
-Galileo | denim cosmos ink lemon | glasses+cape navy | telescope globe
+Galileo | denim cosmos ink lemon | orbits+glasses | telescope globe
 Glacier | white flake blue | tiara blue+scarf blue | snowman fountain
-Harlequin | white diamonds coal red | jester coal+earrings | piano boxTrain
-Jade | leaf rings mint | bamboohat moss+leafcollar | bonsai bamboo
-Lady Lotus | pink petals white gold | laurel+pearls | sakura fountain
-Lionheart | honey cheeks rust | viking gold+medal | boxCastle rugRoyal
+Harlequin | white diamonds coal red | ruff+jester coal | piano boxTrain
+Jade | leaf rings mint | bamboostalks moss+bamboohat | bonsai bamboo
+Lady Lotus | pink petals white gold | lotus rose | sakura fountain
+Lionheart | honey cheeks rust | mane rust+crown | boxCastle rugRoyal
 Maestro | coal note gold | phones gold+bowtie wine | piano gramophone
-Mirage | sand waves coral violet | fez violet+earrings | rugRoyal lanterns
+Mirage | sand waves coral violet | turban violet | rugRoyal lanterns
 Moonbeam | lilac moon butter | nightcap lilac | moonLamp moonPhase
 Neon | ink bolt mint | shades teal+phones pink | neonHeart arcade
 Pixie | mint sprinkles - | butterfly violet | tableShroom stoolShroom
 Queen Bee | gold badger espresso | bee+crown | tableHoney rugSunflower
-Samurai | wine crown coal | ninja gold+cape coal | tableNight bonsai
+Samurai | wine crown coal | banners red+kabuto wine | tableNight bonsai
 Stardust | violet cosmos plum butter | star | moonPhase telescope
-Tidal | denim waves sky white | shark denim+medal | bedShark fishTank
+Tidal | denim waves sky white | bigwave denim | bedShark fishTank
 `;
 const LEGENDARY = `
-Celestia | sky cosmos violet white tail:lilac | halo+cape violet | telescope moonPhase moonLamp
-Dragon Emperor | red flame gold butter tail:gold | dragon gold+crown+cape wine | rugRoyal boxCastle lanterns
-Eclipse | ink moon orange tail:orange | horns coal+cape orange | moonPhase telescope tableNight
-Frost Queen | white flake sky tail:sky | crown+cape sky+earrings | snowman fountain mirror
-Galaxy | ink cosmos violet butter tail:rose | planet pink+pearls | telescope globe arcade
-Gilded Lily | white petals gold rose tail:gold | laurel gold+pearls | goldenPaw fountain
-King Midas | gold diamonds butter tail:butter | crown+cape berry+medal | goldenPaw rugRoyal
-Lucky Seven | leaf rainbow - tail:gold | tophat+medal | goldenPaw arcade gumball
-Ocean Spirit | teal waves navy sky tail:navy | shell sky+pearls+earrings | fishTank fountain bedShark
-Phoenix | orange flame red lemon tail:red | feather gold+earrings | fireplace towerTree lanterns
-Rainbow Dream | white rainbow - tail:pink | unicorn+lei | rugRainbow sofaCloud rugCloud
-Spirit of Spring | sage leaves leaf rose tail:rose | laurel+butterfly rose+leafcollar | sakura topiary fountain
+Celestia | sky cosmos violet white tail:lilac | starwings lilac+halo | telescope moonPhase moonLamp
+Dragon Emperor | red flame gold butter tail:gold | dragonwings gold+crown+dragonwhiskers | rugRoyal boxCastle lanterns
+Eclipse | ink moon orange tail:orange | corona orange | moonPhase telescope tableNight
+Frost Queen | white flake sky tail:sky | ice sky+crown sky | snowman fountain mirror
+Galaxy | ink cosmos violet butter tail:rose | spiral violet+planet pink | telescope globe arcade
+Gilded Lily | white petals gold rose tail:gold | lily gold | goldenPaw fountain
+King Midas | gold diamonds butter tail:butter | coins+crown | goldenPaw rugRoyal
+Lucky Seven | leaf rainbow - tail:gold | clover moss+tophat leaf | goldenPaw arcade gumball
+Ocean Spirit | teal waves navy sky tail:navy | coral coral+shell sky | fishTank fountain bedShark
+Phoenix | orange flame red lemon tail:red | firewings red+feather gold | fireplace towerTree lanterns
+Rainbow Dream | white rainbow - tail:pink | rainbowback+unicorn | rugRainbow sofaCloud rugCloud
+Spirit of Spring | sage leaves leaf rose tail:rose | fairywings rose+laurel | sakura topiary fountain
 Sugar Star | pink sprinkles - tail:lemon | unicorn lemon+bow lilac | cakeTower gumball sofaCloud
-Thunder | navy bolt gold tail:gold | raincloud smoke+cape gold | towerGrand arcade
-Time Keeper | brown rings gold tail:gold | tophat+monocle+medal | clock cuckoo gramophone
+Thunder | navy bolt gold tail:gold | bolts+raincloud smoke | towerGrand arcade
+Time Keeper | brown rings gold tail:gold | gear+tophat+monocle | clock cuckoo gramophone
 `;
 
 const read = (text, rarity) => text.trim().split('\n').map((row) => {
   const [name, fur, wears, loves] = row.split('|').map((part) => part.trim());
   const words = fur.split(' '), tail = words.find((x) => x.startsWith('tail:'));
   const [base, pattern, mark, mark2] = words.filter((x) => x !== tail);
-  // "crown+cape red": every piece can be followed by its colour.
+  // "crown+herocape red": every piece can be followed by its colour.
   const pieces = wears ? wears.split('+').map((piece) => piece.split(' ')) : [];
   const look = { base: HUES[base], pattern, acc: pieces.map(([what, hue]) => hue ? `${what}:${HUES[hue]}` : what).join('+') };
   if (mark && mark !== '-') look.mark = HUES[mark];

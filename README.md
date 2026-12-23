@@ -35,6 +35,10 @@ New cats come from the capsule machine. The player buys bronze, silver or golden
 
 The machine is drawn in layers in `art-machine.js`, so `capsules.js` and `style.css` can animate it: paying, turning the handle, and the capsule falling behind the flap. The comment at the top of the file says which layers and points the page needs.
 
+## Floors and wallpapers
+
+`styles.js` holds every floor and wallpaper: a small cell of shapes that repeats, painted on the canvas by `paintStyle` and shown in the lists by `swatch`. To add one, add a line to `FLOORS` or `WALLPAPERS` with a new `id`. Never change or remove an `id`, because saves use it. In the editor, a style that is not owned yet is only a preview (`view.look`) until the player buys it.
+
 ## Cat gallery
 
 The **Gallery** button in the debug menu, under Cats, opens every cat on one page. Cats from position `NEW_CATS` in `data.js` count as new. Deleting a cat only hides it in that player's save (`save.deleted`) and keeps it out of capsules, and it can be brought back.

@@ -1,14 +1,15 @@
 // Draws the current room on a canvas and handles touches on it.
 import { G, on, emit, canPlace, foot, doorOf, serve, careFor, brewTime, layoutChanged, faceOf, saved, tuckIn, pet } from './game.js';
-import { CATS, GUESTS, FURN, BARISTA, WALLPAPERS, FLOORS, START_COLS } from './data.js';
+import { CATS, GUESTS, FURN, BARISTA, STYLES, START_COLS } from './data.js';
+import { paintStyle, WALL_H } from './styles.js';
 import * as Art from './art.js';
 import { sfx } from './audio.js';
 import { native } from './native.js';
 
 const cv = document.getElementById('scene'), cx = cv.getContext('2d');
 const WALL = 2.1; // wall height in tiles
-/** `base` is the size of a tile at normal zoom. `x` and `y` are the top left corner of what is on screen, in pixels of the whole cafe. */
-export const view = { base: 50, zoom: 1, tile: 50, x: 0, y: 0, dpr: 1, held: null, w: 0, h: 0 };
+/** `look` is a floor or wallpaper that is being tried out, such as { wall: 'mint' }. `base` is the size of a tile at normal zoom. `x` and `y` are the top left corner of what is on screen, in pixels of the whole cafe. */
+export const view = { base: 50, zoom: 1, tile: 50, x: 0, y: 0, dpr: 1, held: null, w: 0, h: 0, look: null };
 const cafe = () => G.save.rooms[G.save.room];
 let floats = [];
 
@@ -63,40 +64,26 @@ function drawBackdrop(ctx, room, T, px, seen) {
     if (!c) {
       if (backdrops.size > 40) backdrops.clear();
       c = document.createElement('canvas'); c.width = Math.ceil(w * px); c.height = Math.ceil(h * px);
-      const q = c.getContext('2d'); q.scale(px / 100, px / 100); q.translate(-x * 100, -y * 100); paint(q, room); backdrops.set(key, c);
+      // Painted a little past the block, so that no seam shows.
+      const q = c.getContext('2d'); q.scale(px / 100, px / 100); q.translate(-x * 100, -y * 100); paint(q, room, x * 100, y * 100, (x + w) * 100 + 5, (y + h) * 100 + 5); backdrops.set(key, c);
     }
     ctx.drawImage(c, x * T, y * T, c.width / px * T, c.height / px * T);
   }
 }
-function paint(x, room) {
-  const COLS = room.cols, w = WALLPAPERS.find((i) => i.id === room.wall), f = FLOORS.find((i) => i.id === room.floor), H = WALL * 100, W = COLS * 100;
+function paint(x, room, x0, y0, x1, y1) {
+  const w = STYLES.wall[room.wall], f = STYLES.floor[room.floor], H = WALL * 100, W = room.cols * 100, F = room.rows * 100;
+  const lines = (color, width, list) => { x.strokeStyle = color; x.lineWidth = width; x.beginPath(); for (const [a, b, d, e] of list) { x.moveTo(a, b); x.lineTo(d, e); } x.stroke(); };
   x.lineCap = x.lineJoin = 'round';
-  x.fillStyle = w.a; x.fillRect(0, 0, W, H); x.fillStyle = w.b;
-  if (w.kind === 'stripe') for (let i = 0; i < W; i += 80) x.fillRect(i, 0, 40, H);
-  else if (w.kind === 'dot') for (let j = 0; j < 5; j++) for (let i = 0; i <= W / 50; i++) { x.beginPath(); x.arc(i * 50 + (j % 2) * 25, j * 34 + 16, 6, 0, 7); x.fill(); }
-  else if (w.kind === 'cloud') for (let o = 0; o < W; o += 700) for (const [a, j, k] of [[90, 60, 1], [330, 100, 1.2], [560, 50, 1], [220, 30, .7], [660, 120, .8]]) { const i = a + o; x.beginPath(); x.ellipse(i, j, 44 * k, 15 * k, 0, 0, 7); x.ellipse(i - 10 * k, j - 12 * k, 20 * k, 16 * k, 0, 0, 7); x.ellipse(i + 14 * k, j - 9 * k, 16 * k, 13 * k, 0, 0, 7); x.fill(); }
-  else if (w.kind === 'heart') for (let j = 0; j < 4; j++) for (let i = 0; i <= W / 70; i++) { x.save(); x.translate(i * 70 + (j % 2) * 35, j * 44 + 24); x.scale(.6, .6); x.fill(new Path2D('M0,16 C-30,-4 -18,-24 -6,-18 Q-1,-16 0,-10 Q1,-16 6,-18 C18,-24 30,-4 0,16Z')); x.restore(); }
-  else if (w.kind === 'hedge') for (let j = 0; j < 5; j++) for (let i = 0; i <= W / 52; i++) { x.beginPath(); x.arc(i * 52 + (j % 2) * 26, j * 40 + 26, 20, Math.PI, 0); x.fill(); }
-  else if (w.kind === 'star') for (let i = 0; i < W / 27; i++) x.fill(new Path2D(starPath((i * 137) % W, (i * 61) % 150 + 8, 4 + (i % 3) * 3)));
-  const stroke = (color, width, draw) => { x.strokeStyle = color; x.lineWidth = width; x.beginPath(); draw(); x.stroke(); };
-  const lines = (color, width, list) => stroke(color, width, () => { for (const [a, b, d, e] of list) { x.moveTo(a, b); x.lineTo(d, e); } });
+  paintStyle(x, w, { x0, x1, y: 0, h: WALL_H, y0, y1 });
+  paintStyle(x, f, { x0, x1, y: H, h: F, y0, y1 });
   // Panelling along the bottom of the wall.
-  x.fillStyle = w.base; x.fillRect(0, H - 58, W, 58);
-  lines('#dfd2bf', 2.4, Array.from({ length: W / 50 }, (_, i) => [25 + i * 50, H - 48, 25 + i * 50, H - 6]));
-  lines(Art.INK, 3.6, [[0, H - 58, W, H - 58]]);
-  const F = room.rows * 100;
-  x.fillStyle = f.a; x.fillRect(0, H, W, F);
-  if (f.kind === 'plank') {
-    const list = []; for (let r = 0; r * 66 < F; r++) { const y = H + r * 66; list.push([0, y, W, y]); for (let o = 0; o < W; o += 350) { const s = ((r * 263) % 350) + o; list.push([s, y, s, Math.min(H + F, y + 66)]); } }
-    lines(f.b, 2.8, list);
-  } else if (f.kind === 'tile') { x.fillStyle = f.b; for (let r = 0; r < room.rows; r++) for (let i = r % 2; i < COLS; i += 2) x.fillRect(i * 100, H + r * 100, 100, 100); }
-  else stroke(f.b, 4, () => { for (let i = 0; i < room.rows * COLS * 1.3; i++) { const a = (i * 211) % (W - 40) + 14, b = H + 24 + (i * 89) % (F - 40); x.moveTo(a, b); x.lineTo(a + 4, b + 12); x.lineTo(a + 10, b - 2); x.moveTo(a + 4, b + 12); x.lineTo(a + 17, b + 3); } });
-  lines(Art.INK, 3.6, [[0, H, W, H]]);
+  x.fillStyle = w.base; x.fillRect(0, WALL_H, W, H - WALL_H);
+  lines(w.slat, 2.4, Array.from({ length: W / 50 }, (_, i) => [25 + i * 50, H - 48, 25 + i * 50, H - 6]));
+  lines(Art.INK, 3.6, [[0, WALL_H, W, WALL_H], [0, H, W, H]]);
   // door mat
   const d = 3 * 100, y = H + F - 100; x.fillStyle = '#ee9d92'; x.beginPath(); x.roundRect(d + 6, y + 50, 88, 44, 10); x.fill(); x.strokeStyle = Art.INK; x.lineWidth = 3.8; x.stroke();
   x.fillStyle = '#fff6e8'; for (const [a, b, q] of [[0, 5, 8], [-11, -3, 4], [-4, -9, 4], [4, -9, 4], [11, -3, 4]]) { x.beginPath(); x.arc(d + 50 + a, y + 73 + b, q, 0, 7); x.fill(); }
 }
-const starPath = (x, y, r) => { let d = ''; for (let i = 0; i < 10; i++) { const a = -Math.PI / 2 + i * Math.PI / 5, q = i % 2 ? r * .45 : r; d += `${i ? 'L' : 'M'}${x + q * Math.cos(a)},${y + q * Math.sin(a)}`; } return `${d}Z`; };
 
 // ---------------------------------------------------------------- drawing
 
@@ -127,7 +114,7 @@ const ALL = { x0: -9, x1: 99, y0: -9, y1: 99 };
 /** `px` is the sprite size and `seen` the part that is on screen, in tiles. */
 function drawRoom(ctx, id, T, { px = view.base * view.dpr, seen = ALL, held = null, bubbles = true, actors = true } = {}) {
   const room = G.save.rooms[id], live = G.rooms[id], oy = WALL * T, shown = (x, y, w, up) => x < seen.x1 + 1 && x + w > seen.x0 - 1 && y > seen.y0 - .3 && y - up < seen.y1;
-  drawBackdrop(ctx, room, T, px, seen);
+  drawBackdrop(ctx, view.look ? { ...room, ...view.look } : room, T, px, seen);
   const put = (i) => { const { w, h } = foot(i), box = Art.furnBox(i.id), wall = FURN[i.id].layer === 'wall'; blit(ctx, furnSprite(i.id, px), box, i.x * T, wall ? oy - .56 * T : oy + (i.y + h) * T, T, { flip: i.flip, axis: i.flip ? w * T / 2 : 0 }); };
   const items = room.items.filter((i) => i.uid !== held?.uid && (FURN[i.id].layer === 'wall' ? shown(i.x, 0, foot(i).w, 2) : shown(i.x, i.y + foot(i).h, foot(i).w, 4)));
   for (const i of items) if (FURN[i.id].layer === 'wall') put(i);

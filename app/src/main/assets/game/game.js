@@ -1,5 +1,5 @@
 // Game state, rules and simulation. No drawing and no DOM in here.
-import { CATS, GUESTS, FURN, FURNITURE, RECIPES, RECIPE, UPGRADES, WALLPAPERS, FLOORS, START_COLS, START_ROWS, MAX_COLS, MAX_ROWS, GROW, catSpace, crowd, sizeLevel, xpFor, MAX_LEVEL, TOKENS, BASE_ODDS, MAX_CAPSULE_LEVEL, capsulesFor, levelLuck, DOUBLES, recipeUpCost, upgradeCost, growCost } from './data.js';
+import { CATS, GUESTS, FURN, FURNITURE, RECIPES, RECIPE, UPGRADES, STYLES, START_COLS, START_ROWS, MAX_COLS, MAX_ROWS, GROW, catSpace, crowd, sizeLevel, xpFor, MAX_LEVEL, TOKENS, BASE_ODDS, MAX_CAPSULE_LEVEL, capsulesFor, levelLuck, DOUBLES, recipeUpCost, upgradeCost, growCost } from './data.js';
 import { native } from './native.js';
 
 export const G = { save: null, rooms: {}, flags: { speed: 1, paused: false, free: false, noReq: false, autoServe: false, grid: false, paths: false, boxes: false, fps: false, moods: false, freeze: false, face: '', rarity: '' }, editing: false, log: [] };
@@ -62,6 +62,10 @@ export function parseSave(json) {
   for (const id of Object.keys(out.cats)) if (!CATS[id]) delete out.cats[id]; else out.cats[id] = { ...out.cats[id] };
   joinRooms(out);
   const cafe = out.rooms.cafe; cafe.cols = Math.max(START_COLS, Math.min(MAX_COLS, Math.floor(cafe.cols))); cafe.rows = Math.min(MAX_ROWS, cafe.rows);
+  for (const [kind, first] of [['wall', 'rose'], ['floor', 'peach']]) { // a style this version does not know cannot be painted
+    const known = (id) => Object.hasOwn(STYLES[kind], id), own = out[`${kind}s`];
+    out[`${kind}s`] = [...new Set([first, ...(Array.isArray(own) ? own : [])])].filter(known); if (!known(cafe[kind])) cafe[kind] = first;
+  }
   let space = catSpace(cafe.cols * cafe.rows);
   for (const c of Object.values(out.cats)) c.room = c.room === 'cafe' && space-- > 0 ? 'cafe' : null;
   // Saves from before 1.1 have no mood or energy.
@@ -530,7 +534,7 @@ export function buyUpgrade(id) {
   return true;
 }
 export function setStyle(kind, id) {
-  const list = kind === 'wall' ? WALLPAPERS : FLOORS, own = G.save[kind === 'wall' ? 'walls' : 'floors'], d = list.find((x) => x.id === id);
+  const own = G.save[`${kind}s`], d = STYLES[kind][id];
   if (!own.includes(id)) { if (!pay(d.price)) return false; own.push(id); addXp(6); }
   G.save.rooms[G.save.room][kind] = id; persist(); emit('change');
   return true;

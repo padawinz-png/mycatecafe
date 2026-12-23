@@ -121,12 +121,12 @@ export const CATS = [
   c('Blizzard', EPIC, ['xmasTree', 'fountain'], { base: '#f3f8fb', pattern: 'tiger', mark: '#a9c4d8', acc: 'scarf' }),
   c('Nebula', LEGENDARY, ['towerGrand', 'neonHeart', 'lanterns'], { base: '#6f5f93', pattern: 'swirl', mark: '#f0b8cc', acc: 'star', tail: '#8fb4d8' }),
   c('Moon Empress', LEGENDARY, ['goldenPaw', 'piano', 'lanterns'], { base: '#fbf4e2', pattern: 'moon', mark: '#e3b04b', acc: 'halo', tail: '#f3dca0' }),
-  // Added in 1.9, 300 cats.
+  // Added in 1.9 and 1.10, 400 cats.
   ...MORE_CATS,
 ];
 
 /** Cats from this position on are the newest batch. */
-export const NEW_CATS = 98;
+export const NEW_CATS = 398;
 
 /** Tokens go into the capsule machine, one for each capsule. `luck` makes every step up in rarity that many times likelier. */
 export const TOKENS = [

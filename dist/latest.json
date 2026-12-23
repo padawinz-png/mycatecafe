@@ -1,11 +1,12 @@
 {
-  "versionCode": 10901,
-  "versionName": "1.9.1",
-  "file": "cat-puccino-club-1.9.1.apk",
-  "size": 317778,
-  "sha256": "4c04cb586cf13eb442a4265f499fb6fa88435dd92835886f2ad59bb6252b0b09",
+  "versionCode": 11000,
+  "versionName": "1.10.0",
+  "file": "cat-puccino-club-1.10.0.apk",
+  "size": 335062,
+  "sha256": "a1bd5553d75eed4c805f49268d459861b6c3466026cfbb7572567bbdeea19c60",
   "notes": [
-    "60 cats have a new look with their own theme, such as wings, a lion's mane or a big wave",
-    "No more necklaces, earrings, medals and bells"
+    "100 new cats with big themed looks, 498 cats in total",
+    "Food, folklore, retro, garden, sea and festival themes",
+    "Wide costumes are no longer cut off at the sides"
   ]
 }

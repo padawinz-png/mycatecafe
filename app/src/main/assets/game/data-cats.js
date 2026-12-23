@@ -1,4 +1,4 @@
-// The 300 cats added in 1.9, one on each line: name | fur, pattern, colour and second colour of the pattern | what it wears and its colour | furniture it loves
+// The 300 cats added in 1.9 and the 100 of 1.10, one on each line: name | fur, pattern, colour and second colour of the pattern | what it wears and its colour | furniture it loves
 // `tail:` gives the tail another colour. Saves know cats by their position, so new cats go in a new list at the end, never in between.
 const HUES = {
   white: '#fffdf8', cream: '#fbeed6', butter: '#fae6b0', lemon: '#f7df84', honey: '#f0c878', ginger: '#f1b877', rust: '#cc8054', peach: '#f7cdab', coral: '#f2ab8e',
@@ -318,6 +318,118 @@ Thunder | navy bolt gold tail:gold | bolts+raincloud smoke | towerGrand arcade
 Time Keeper | brown rings gold tail:gold | gear+tophat+monocle | clock cuckoo gramophone
 `;
 
+// 100 cats added in 1.10. Each has its own theme, found by looking at what is popular: street food, cafe drinks, animals in costume, retro things, folk tales, festivals and fairy tales.
+const COMMON_2 = `
+Taiyaki | honey dip cream | taiyaki | kotatsu bowlFood
+Takoyaki | tan drip choco | takoyaki | tableLong
+Dango | mint half pink | dango | kotatsu sakura
+Kakigori | sky rings white | kakigori | stoolDiner
+Ringo | peach cheeks red | candyapple | lanterns
+Croissant | butter swirl tan | croissant | teaCart
+Boba | cream seeds espresso | boba | tableDiner
+Ube | lilac drip violet | softserve | stoolDonut
+Shortcake | white splash rose pink | shortcake | cakeTower
+Edamame | sage cap leaf | edamame | tableLong
+Cabbage | cream leaves sage mint | cabbageleaves | crateSeat
+Gummy | rose rings pink | gummy | gumball
+Onsen | sand dip white | towel | rugMat fountain
+Ducky | sky waves denim white | rubberduck | fountain
+Shelly | sage swirl moss | snail | fern
+Postmark | cream diamonds denim | letter | boxCard
+Mixtape | lilac bolt pink | cassette | radio
+Flannel | brown checker red | trapper red | chairPlaid
+Crochet | peach patchwork rose mint | yarnball | yarn poufKnit
+Popsicle | mint dip pink | popsicle | stoolDiner
+Cornelius | lemon leaves leaf moss | corn | tableBarrel
+Avo | leaf blaze butter | avocado | tableWood
+Frank | rust swirl gold | hotdog | tableDiner
+Ramen | butter waves tan cream | ramen | kotatsu
+Burger | ginger leopard rust | burger | stoolDiner
+Fries | gold tips red | fries | arcade
+Syrup | sand drip rust | pancakes | tableGingham
+Origami | white diamonds sky denim | paperboat | windowRound
+Bright Idea | ash bolt gold | bulb | lamp
+Teacup | blue petals white butter | teacup | teaCart
+`;
+const UNCOMMON_2 = `
+Axel | pink cheeks rose | gills+freckles | fishTank
+Capy | sand tips brown | capybara | fountain
+Waddles | navy tuxedo white | penguin | snowman
+Ringtail | rust mask cream | ringtail | bamboo
+Angus | rust brows butter | highland | tableBarrel
+Rex | leaf tiger moss | dinospikes orange | boxCastle
+Mothilda | cream rings tan | mothantennae+mothwings butter | lamp moonLamp
+Rascal | gray mask coal | trashlid | boxCard
+Honk | white tips orange | goose | fishBowl
+Spike | tan blaze cream | quills | catGrass
+Woolly | espresso blaze sand | wool | rugBraid
+Sheldon | sage spots leaf | turtleshell | fishTank
+Pinchy | coral cheeks red | claws | fishBowl
+Trixie | mint spots teal | frill | monstera
+Koi | white splash orange coal | lilypad | fishBowl fountain
+Player One | violet checker ink | gamepad blue | arcade
+Vinyl | wine note butter | record | gramophone jukebox
+Snapshot | butter patchwork sky pink | polaroids | frameTrio
+Dialtone | cream cap rose | phone rose | suitcases
+Palette | white splash violet gold | palette+beret blue | easel
+Sprout | tan leaves leaf sage | wateringcan | plantPink
+Bobber | blue fishmark white | fishinghat | fishBowl
+Moka | choco drip cream | mokapot | mugRack
+Trekker | ash cap moss | mountains+beanie orange | suitcases globe
+Skep | butter badger orange | beehive | tableHoney
+Slumber | sky moon butter | pillows+nightcap pink | bedBasket
+Breezy | mint clouds white | kite | windowArch
+Globey | sky flake white | snowglobe | snowman
+`;
+const RARE_2 = `
+Odette | white petals sky butter | starwings white+swan | fountain mirror
+Royalberry | plum crown berry | robe violet+crown | rugRoyal chairHeart
+Briar | wine petals pink butter | rosevine | tulipBox candles
+Saguaro | leaf seeds cream | cactusarms+flower pink | cactus postCactus
+Cait Sith | coal blaze white | thistles+crown | fireplace
+Bakeneko | tan calico choco cream | spiritfires+tenugui | lanterns kotatsu
+Yule Cat | smoke tiger coal | pines+scarf red | xmasTree fireplace
+Brew | violet drip moss | cauldron+scarf leaf | candles tableNight
+Folio | sand brows choco | bookstacks+glasses | bookshelf armchair
+Scarab | teal bolt gold | elytra+bee gold | monstera
+Percival | denim leaves teal leaf | peacock+tiara teal | mirror rugRoyal
+Webster | smoke spots white | web+goggles violet | windowRound
+Zorp | mint cosmos teal butter | ufo | telescope globe
+Beep | ash checker sky | robothead | arcade radio
+Phantom | ink half wine | curtain+halfmask | piano candles
+Gondola | violet diamonds gold | carnivalmask+feather violet | mirror gramophone
+Marisol | peach petals orange gold | marigolds+rose | candles flowers
+Solveig | butter petals white orange | midsummersun+flowercrown | garland flowers
+Lantern Lin | red clouds butter | paperlanterns | lanterns stringLights
+Glitterball | ink stars pink | discoball+shades violet | jukebox neonHeart
+Bathysphere | teal waves navy sky | diverglass | fishTank bedShark
+Miller | sky patchwork white butter | windmill | tulipBox tableWood
+`;
+const EPIC_2 = `
+Kitsune | orange dip white | ninetails+foxmask | lanterns sakura
+Raiju | blue tiger white | thunderdrums+horns gold | lanterns towerTree
+Leafy Drake | sage leopard gold | leafydragon+dragon leaf | fishTank monstera
+Glitch | ink checker teal | cyberwings+visor | arcade neonHeart
+Old Mossback | moss clouds leaf | mossrock | stoolShroom tableShroom
+Titania | lilac sprinkles - | glasswings+flowercrown | tableFlower tulipBox
+Deco Diva | ink diamonds gold | decofan+tiara gold | mirror gramophone
+Krakatoa | espresso drip orange | volcano | fireplace
+Citadel | lilac patchwork ash white | castle+crown | boxCastle rugRoyal
+Lanternfish | navy rings teal | anglerjaw+anglerlure | fishTank moonLamp
+Manta | navy dip white | mantawings+shell sky | fishTank fountain
+Yeti | sky cheeks white | shaggy+horns denim | snowman fireplace
+Nutcracker | red blaze white | candycanes+busby+stache coal | xmasTree piano
+`;
+const LEGENDARY_2 = `
+Byakko | white tiger ink tail:sky | windclouds+tiara sky | bamboo towerTree lanterns
+Azure Dragon | teal waves denim butter tail:teal | longdragon | rugRoyal lanterns fountain
+Nine Lives | lilac moon white tail:sky | ghostcats+halo | towerGrand moonLamp candles
+Star Whale | denim cosmos navy butter tail:navy | starwhale | fishTank telescope moonPhase
+World Tree | brown leaves leaf gold tail:leaf | worldtree+laurel | bonsai sakura topiary
+Northern Lights | navy stars mint tail:violet | aurora+star | moonPhase telescope stringLights
+Spirit of the Cafe | espresso swirl cream tail:cream | giantcup+cafehat | goldenPaw teaCart mugRack
+`;
+
 const read = (text, rarity) => text.trim().split('\n').map((row) => {
   const [name, fur, wears, loves] = row.split('|').map((part) => part.trim());
   const words = fur.split(' '), tail = words.find((x) => x.startsWith('tail:'));
@@ -331,4 +443,4 @@ const read = (text, rarity) => text.trim().split('\n').map((row) => {
   return { name, rarity, loves: loves.split(' '), ...look };
 });
 
-export const MORE_CATS = [COMMON, UNCOMMON, RARE, EPIC, LEGENDARY].flatMap(read);
+export const MORE_CATS = [[COMMON, UNCOMMON, RARE, EPIC, LEGENDARY], [COMMON_2, UNCOMMON_2, RARE_2, EPIC_2, LEGENDARY_2]].flatMap((batch) => batch.flatMap(read));

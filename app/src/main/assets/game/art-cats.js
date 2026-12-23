@@ -1,7 +1,10 @@
 // The cats: one head with a face for every mood, on four bodies (sit, loaf, walk, curl).
 import { INK, C, s, path, line, ell, rect, g, limb, shadow, heart, star, mix, isDark, clip, svg } from './art-base.js';
-import { FUR, DIPPED, HATS, FACE, SIDES, NECKWEAR } from './art-cats-extra.js';
-import { BACK, RINGS } from './art-cats-back.js';
+import { FUR, DIPPED, HATS as HATS_1, FACE as FACE_1, SIDES, NECKWEAR } from './art-cats-extra.js';
+import { BACK as BACK_1, RINGS as RINGS_1 } from './art-cats-back.js';
+import * as themes from './art-cats-themes.js';
+
+const HATS = { ...HATS_1, ...themes.HATS }, FACE = { ...FACE_1, ...themes.FACE }, BACK = { ...BACK_1, ...themes.BACK }, RINGS = [...RINGS_1, ...themes.RINGS];
 
 const PALE = '#fff4e2', TEAR = '#a9d3e8';
 /** Every face a cat can make. */
@@ -198,7 +201,7 @@ const curl = (def) => shadow(0, 66, -1) + limb('M54,-12 C76,-8 80,-24 70,-32', t
 
 const SCALE = .98;
 /** Sprites are drawn with (0,0) at the ground below the cat. Poses: sit, loaf, walk1, walk2, sleep. */
-export const CAT_BOX = [-105, -190, 210, 205];
+export const CAT_BOX = [-122, -190, 244, 205];
 export function cat(def, pose = 'sit', mood = 'neutral', mirrored = false) {
   facing = mirrored ? -1 : 1;
   const b = pose === 'sleep' ? curl(def) : pose === 'walk1' ? walk(def, mood, 6) : pose === 'walk2' ? walk(def, mood, -6) : pose === 'loaf' ? loaf(def, mood) : sit(def, mood);

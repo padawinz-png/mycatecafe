@@ -1,6 +1,7 @@
 // The cats: one head with a face for every mood, on four bodies (sit, loaf, walk, curl).
 import { INK, C, s, path, line, ell, rect, g, limb, shadow, heart, star, mix, isDark, clip, svg } from './art-base.js';
 import { FUR, DIPPED, HATS, FACE, SIDES, NECKWEAR } from './art-cats-extra.js';
+import { BACK, RINGS } from './art-cats-back.js';
 
 const PALE = '#fff4e2', TEAR = '#a9d3e8';
 /** Every face a cat can make. */
@@ -79,7 +80,7 @@ const earColor = (def, d) => ['siamese', 'cap', 'mask', ...DIPPED].includes(def.
 const tailColor = (def) => def.tail || (['siamese', 'calico', 'half', 'mask', ...DIPPED].includes(def.pattern) ? def.mark : def.base);
 const pawColor = (def) => ['siamese', 'tuxedo', 'blaze', 'dip', 'brows', 'waves', 'tips'].includes(def.pattern) ? def.mark : def.base;
 
-/** Everything a cat wears. `acc` can name several things and their colours, as in 'crown+cape:#e0786e'. */
+/** Everything a cat wears. `acc` can name several things and their colours, as in 'crown+herocape:#e0786e'. */
 const worn = (def) => (def.acc || '').split('+').filter(Boolean).map((piece) => piece.split(':'));
 /** Hats and bows. `top` is the top of the head and `side` how far out the ears are. */
 function wear(acc, tint, top, side, eye, fs) {
@@ -113,17 +114,15 @@ function wear(acc, tint, top, side, eye, fs) {
     default: return HATS[acc] ? at(0, top + 4, HATS[acc](tint)) : FACE[acc] ? g(0, eye, FACE[acc](tint, eye > -100 ? 138 : 186), `scale(${fs / 1.2})`) : SIDES[acc] ? SIDES[acc](tint)(side, top) : '';
   }
 }
-const neck = (acc, tint, w, flat) => acc === 'bell' ? line(`M${-w},-6 Q0,8 ${w},-6`, 13) + line(`M${-w},-6 Q0,8 ${w},-6`, 6, tint || C.red) + ell(0, 7, 7, 7, C.yellow, s(3.4))
-  : acc === 'bowtie' ? path(`M0,2 L-18,-8 Q-22,3 -18,14Z M0,2 L18,-8 Q22,3 18,14Z`, tint || C.blue, s(3.4)) + ell(0, 3, 5, 5, mix(tint || C.blue, C.paper, .4), s(3))
-  : acc === 'pearls' ? Array.from({ length: 7 }, (_, i) => { const q = (i - 3) / 3; return ell(q * w, 3 - q * q * 9, 4.6, 4.6, C.paper, s(2.6)); }).join('')
+const neck = (acc, tint, w, flat) => acc === 'bowtie' ? path(`M0,2 L-18,-8 Q-22,3 -18,14Z M0,2 L18,-8 Q22,3 18,14Z`, tint || C.blue, s(3.4)) + ell(0, 3, 5, 5, mix(tint || C.blue, C.paper, .4), s(3))
   : acc === 'scarf' ? (flat ? '' : path('M8,2 L23,-1 L27,25 L10,27Z', tint || C.red, s(3.6))) + path(`M${-w - 3},-13 Q0,7 ${w + 3},-13 L${w + 4},1 Q0,21 ${-w - 4},1Z`, tint || C.red, s(3.6)) : NECKWEAR[acc] ? ((n) => typeof n === 'function' ? n(w) : n)(NECKWEAR[acc](tint)) : '';
 /** These hang down, so the round body wears them higher and smaller. */
-const HANGING = ['tie', 'medal', 'bib', 'camera'];
+const HANGING = ['tie', 'bib', 'camera'];
 const collar = (def, w, flat = false) => worn(def).map(([acc, tint]) => flat && HANGING.includes(acc) ? g(0, -15, neck(acc, tint, w, flat), 'scale(.8)') : neck(acc, tint, w, flat)).join('');
 
 // ---------------------------------------------------------------- head and bodies
 
-const NECK = ['bell', 'scarf', 'bowtie', 'pearls', ...Object.keys(NECKWEAR)];
+const NECK = ['scarf', 'bowtie', ...Object.keys(NECKWEAR)];
 const hasNeck = (def) => worn(def).some(([acc]) => NECK.includes(acc));
 const HEAD = 'M-132,-88 C-142,-172 -92,-206 0,-206 C92,-206 142,-172 132,-88 C126,-20 76,0 0,0 C-76,0 -126,-20 -132,-88Z';
 const LOAF = 'M-195,-70 C-200,-150 -160,-205 -112,-228 C-76,-245 76,-245 112,-228 C160,-205 196,-140 194,-70 C194,-14 150,0 0,0 C-150,0 -195,-14 -195,-70Z';
@@ -135,7 +134,8 @@ function skull(def, mood, h, line2 = '') {
   const shape = h ? HEAD : LOAF, a = EAR[mood] ?? 3, top = h ? -156 : -196, side = h ? 75 : 86, eye = h ? -92 : -150, fs = h ? 1.2 : 1.16, o = `stroke="${INK}" stroke-width="21" stroke-linejoin="round"`;
   const ears = (f) => [-1, 1].map((d) => `<g transform="translate(${d * side} ${top}) rotate(${d * a}) scale(${d} 1)">${f(d)}</g>`).join('');
   const q = a > 25 ? 8 : 0, wx = h ? 114 : 166, wy = h ? -82 : -130;
-  return ears(() => path(EAR_SHAPE, INK, o)) + path(shape, INK, o)
+  const back = worn(def).map(([acc, tint]) => !BACK[acc] ? '' : h ? g(0, -98, BACK[acc](tint)) : RINGS.includes(acc) ? g(0, -138, BACK[acc](tint), 'scale(1.34 .94)') : g(0, -118, BACK[acc](tint), 'scale(1.38 1.14)')).join('');
+  return back + ears(() => path(EAR_SHAPE, INK, o)) + path(shape, INK, o)
     + ears((d) => path(EAR_SHAPE, earColor(def, d), '') + path('M4,-12 L32,-64 L40,-6Z', C.blush, 'opacity=".85"'))
     + path(shape, def.base, '') + clip(shape, fur(def, h)) + line2
     + line(`M${-wx},${wy} l-44,${q - 6} M${-wx},${wy + 18} l-42,${q + 8} M${wx},${wy} l44,${q - 6} M${wx},${wy + 18} l42,${q + 8}`, 5)

@@ -1,13 +1,11 @@
 {
-  "versionCode": 10900,
-  "versionName": "1.9.0",
-  "file": "cat-puccino-club-1.9.0.apk",
-  "size": 310148,
-  "sha256": "8d645a70306613d2b06f1da68a6374fdf5a0114f160e8a74e47d3321e577be60",
+  "versionCode": 10901,
+  "versionName": "1.9.1",
+  "file": "cat-puccino-club-1.9.1.apk",
+  "size": 317778,
+  "sha256": "b26ced33a639e7507d0f6560a06456fe9aefd05f8c9fa61173c84dc4829172de",
   "notes": [
-    "300 new cats to find, 398 in total",
-    "Stars matter: every star of a cat in the cafe gives 1% more tips",
-    "Rarity matters: rarer cats in the cafe attract more guests",
-    "The cat album has a page with only your cats"
+    "60 cats have a new look with their own theme, such as wings, a lion's mane or a big wave",
+    "No more necklaces, earrings, medals and bells"
   ]
 }

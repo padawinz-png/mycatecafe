@@ -18,7 +18,7 @@ const TYPES = { '.html': 'text/html', '.js': 'text/javascript', '.css': 'text/cs
   const ok = (name, pass) => { console.log(pass ? 'ok  ' : 'FAIL', name); if (!pass) bad++; };
   page.on('pageerror', (e) => ok(`script error: ${e.message}`, false));
   const act = (a, arg) => page.locator(`[data-act="${a}"]${arg !== undefined ? `[data-arg="${arg}"]` : ''}`).first().click({ timeout: 4000 });
-  const read = (code) => page.evaluate(`(() => { const G = game.G; return ${code}; })()`);
+  const read = (code) => page.evaluate(`(() => { const { G, view } = game; return ${code}; })()`);
 
   await page.goto(url); await page.waitForTimeout(600);
   const rules = await page.evaluate(async () => {
@@ -99,6 +99,9 @@ const TYPES = { '.html': 'text/html', '.js': 'text/javascript', '.css': 'text/cs
     ['cafe', 'garden', 'nap', 'pond', null].forEach((id, i) => { rooms.cats[i] = { room: id, love: i + 1, mood: 50, energy: 50 }; });
     g.loadGame(g.parseSave(JSON.stringify(rooms))); const joined = S().rooms.cafe, has = (id, x, y) => joined.items.some((i) => i.id === id && i.x === x && i.y === y);
     o['old rooms become one big cafe'] = Object.keys(S().rooms).length === 1 && S().room === 'cafe' && joined.cols === 21 && joined.rows === 22;
+    const odd = g.newSave(); odd.rooms.cafe.wall = 'gone'; odd.floors = ['peach', 'gone', 'diner']; odd.rooms.cafe.floor = 'diner'; const fixed = g.parseSave(odd);
+    o['unknown styles are replaced'] = fixed.rooms.cafe.wall === 'rose' && fixed.rooms.cafe.floor === 'diner' && fixed.floors.join() === 'peach,diner';
+    o['57 floors and 57 wallpapers'] = [D.FLOORS, D.WALLPAPERS].every((l) => l.length === 57 && new Set(l.map((d) => d.id)).size === 57 && new Set(l.map((d) => d.name)).size === 57);
     o['furniture from old rooms is kept'] = has('tableTeal', 9, 3) && has('sofa', 19, 9) && has('stoolTeal', 1, 14) && has('sofa', 7, 16) && has(wallId, 8, 0) && S().stash[wallId] === 1 && joined.items.length === own + 5;
     o['moved furniture still fits'] = joined.items.every((i) => g.canPlace('cafe', i));
     o['cats from old rooms move in'] = [0, 1, 2, 3].every((i) => S().cats[i].room === 'cafe' && S().cats[i].love === i + 1) && S().cats[4].room === null;
@@ -139,6 +142,12 @@ const TYPES = { '.html': 'text/html', '.js': 'text/javascript', '.css': 'text/cs
   ok('pinching zooms', await read('Math.abs(game.view.zoom - .5) < .02'));
   await page.evaluate(() => { game.G.save.coins = 1e6; }); await act('zoom'); if (await read('game.view.zoom') !== 1) await act('zoom');
   await drag(100, 200, 350, 650); await drag(100, 200, 350, 650);
+  await act('edit'); await act('tab', 'wall'); const purse = await read('G.save.coins');
+  await act('style', 'wall:library'); ok('a wallpaper can be tried for free', await read('view.look.wall === "library" && G.save.rooms.cafe.wall !== "library"') && await read('G.save.coins') === purse);
+  await page.evaluate(() => onBack()); ok('back ends the preview', await read('!view.look && G.editing'));
+  await act('style', 'wall:library'); await act('style-buy'); ok('a wallpaper can be bought', await read('!view.look && G.save.rooms.cafe.wall === "library" && G.save.walls.includes("library")') && await read('G.save.coins') === purse - 1600);
+  await act('tab', 'floor'); await act('style', 'floor:galaxy'); await act('tab', 'seats'); ok('leaving the list ends the preview', await read('!view.look && G.save.rooms.cafe.floor !== "galaxy"'));
+  await act('tab', 'floor'); await act('style', 'floor:peach'); ok('an owned floor is used at once', await read('G.save.rooms.cafe.floor === "peach"')); await act('done');
   await act('edit'); await act('tab', 'cats'); await act('take', 'tower');
   const from = await read('({ x: game.view.held.x, y: game.view.held.y })'), tile = await read('game.view.tile'), [x, y] = await at(from.x + 1, from.y + .5);
   await page.mouse.move(x, y); await page.mouse.down(); await page.mouse.move(x + tile, y + tile, { steps: 5 }); await page.mouse.up();

@@ -1,7 +1,8 @@
 // HUD, bottom bar, edit tray and the full screen sheets.
 import { G, on, emit, level, allows, afford, up, roomCap, catsIn, recipePrice, catStars, missingCats, owns, setCatRoom, growth, growCafe, tiles, spawnTime, buyRecipe, buyUpgrade, setStyle, placeNew, moveItem, storeItem, findSpot, canPlace, layoutChanged, persist, tipBonus, brewTime, decor, feeling, moodBonus, actorOf, isDeleted, deleteCat, restoreCat, careFor, pet, treat, tuckIn, wake } from './game.js';
-import { CATS, NEW_CATS, RARITIES, TOKENS, FEELINGS, FURN, FURNITURE, TABS, RECIPES, UPGRADES, WALLPAPERS, FLOORS, xpFor, recipeUpCost, upgradeCost } from './data.js';
+import { CATS, NEW_CATS, RARITIES, TOKENS, FEELINGS, FURN, FURNITURE, TABS, RECIPES, UPGRADES, WALLPAPERS, FLOORS, STYLES, xpFor, recipeUpCost, upgradeCost } from './data.js';
 import { artUri, icon, furnUri, cat, MOODS, catPortrait, catHeadIcon, mysteryCat, MACHINE, machineAll, svg, uri } from './art.js';
+import { swatch } from './styles.js';
 import { view, thumb, WALL, clampView, zoomToggle, zoomTo } from './scene.js';
 import { sfx } from './audio.js';
 import { native } from './native.js';
@@ -67,19 +68,35 @@ act('sound', (_, b) => { G.save.settings.sound = !G.save.settings.sound; b.class
 let tab = 'seats';
 act('edit', () => startEdit());
 export function startEdit(t) { if (t) tab = t; closeSheet(); G.editing = true; peek(); $('nav').hidden = true; $('tray').hidden = false; hud(); tray(); if (!G.save.tips.edit) { G.save.tips.edit = 1; toast('Tap a piece to add it. Tap furniture to move it.'); } }
-act('done', () => { if (view.held && !confirmHeld()) cancelHeld(); G.editing = false; $('nav').hidden = false; $('tray').hidden = true; layoutChanged(G.save.room); persist(); hud(); });
-act('tab', (t) => { tab = t; tray(); $('tray').querySelector('.stickers').scrollTop = 0; });
+act('done', () => { if (view.held && !confirmHeld()) cancelHeld(); G.editing = false; view.look = null; $('nav').hidden = false; $('tray').hidden = true; layoutChanged(G.save.room); persist(); hud(); });
+act('tab', (t) => { tab = t; view.look = null; tray(); $('tray').querySelector('.stickers').scrollTop = 0; });
 
-const style = (kind, d) => { const own = G.save[`${kind}s`].includes(d.id), cur = G.save.rooms[G.save.room][kind] === d.id;
-  const bg = kind === 'floor' ? d.kind === 'plank' ? `repeating-linear-gradient(${d.a} 0 1.2rem, ${d.b} 1.2rem 1.4rem)` : `repeating-conic-gradient(${d.a} 0 25%, ${d.b} 0 50%) 0 0/2.8rem 2.8rem` : d.kind === 'stripe' ? `repeating-linear-gradient(90deg, ${d.a} 0 .8rem, ${d.b} .8rem 1.6rem)` : `radial-gradient(circle, ${d.b} 30%, transparent 33%) 0 0/1.6rem 1.6rem, ${d.a}`;
-  return `<button class="sticker" data-act="style" data-arg="${kind}:${d.id}"><span class="swatch" style="background:${bg}"></span>${cur ? '<span class="tag y">In use</span>' : own ? '<span class="tag g">Owned</span>' : price(d.price)}</button>`; };
-act('style', (a) => { const [k, id] = a.split(':'); if (!setStyle(k, id)) return poor(); sfx('place'); refresh(); return 'quiet'; });
+// Floors and wallpapers. Tapping one shows it in the cafe right away. One that is not owned yet stays a preview until it is bought.
+const isStyle = (t) => t === 'wall' || t === 'floor';
+const styleNow = (kind) => G.save.rooms[G.save.room][kind];
+const style = (kind, d) => { const own = G.save[`${kind}s`].includes(d.id), cur = styleNow(kind) === d.id, trying = view.look?.[kind] === d.id;
+  return `<button class="sticker ${trying || (cur && !view.look) ? 'sel' : ''}" data-act="style" data-arg="${kind}:${d.id}" aria-label="${d.name}"><img class="swatch" src="${artUri(`style:${kind}:${d.id}`, () => swatch(kind, d))}" alt="">${trying ? '<span class="tag y">Trying</span>' : cur ? '<span class="tag y">In use</span>' : own ? '<span class="tag g">Owned</span>' : price(d.price)}</button>`; };
+const styles = (kind) => (kind === 'wall' ? WALLPAPERS : FLOORS).slice().sort((a, b) => a.price - b.price).map((d) => style(kind, d)).join('');
+function styleBar(kind) {
+  const id = view.look?.[kind], d = STYLES[kind][id || styleNow(kind)];
+  return `<div class="stylebar"><b>${d.name}</b>${id ? `<button class="btn small white" data-act="style-no">Cancel</button><button class="btn small ${afford(d.price) ? 'yellow' : 'poor'}" data-act="style-buy">Buy ${img('coin')}${num(d.price)}</button>` : `<small>${G.save[`${kind}s`].length} of ${Object.keys(STYLES[kind]).length} owned</small>`}</div>`;
+}
+act('style', (a) => {
+  const [kind, id] = a.split(':');
+  if (!G.editing) { startEdit(kind); $('tray').querySelector(`[data-arg="${a}"]`)?.scrollIntoView({ block: 'center' }); }
+  if (view.held && !confirmHeld()) cancelHeld();
+  if (kind === 'wall') view.y = 0;
+  if (G.save[`${kind}s`].includes(id)) { view.look = null; setStyle(kind, id); sfx('place'); } else { view.look = { [kind]: id }; sfx('pop'); }
+  refresh(); return 'quiet';
+});
+act('style-no', () => { view.look = null; refresh(); });
+act('style-buy', () => { const [kind, id] = Object.entries(view.look)[0]; if (!setStyle(kind, id)) return poor(); view.look = null; toast(`${STYLES[kind][id].name} is yours`); sfx('coin'); refresh(); return 'quiet'; });
 const sticker = (d) => { const n = G.save.stash[d.id], h = view.held?.isNew && view.held.id === d.id, ok = allows(d.level) || n;
   return `<button class="sticker ${ok ? '' : 'locked'}" data-act="take" data-arg="${d.id}" aria-label="${d.name}"><img class="art" src="${furnUri(d.id)}" alt="">${h ? '<span class="tag y">Placing</span>' : n ? `<span class="tag g">${n} in box</span>` : ok ? price(d.price) : `<span class="tag">Cozy ${d.level}</span>`}</button>`; };
 function tray() {
   const old = $('tray').querySelector('.stickers')?.scrollTop || 0;
-  $('tray').innerHTML = `<div class="tabs">${TABS.map(([id, t]) => `<button class="${id === tab ? 'on' : ''}" data-act="tab" data-arg="${id}">${t}</button>`).join('')}</div>
-    <div class="stickers">${FURNITURE.filter((d) => d.tab === tab).sort((a, b) => a.level - b.level).map(sticker).join('')}${tab === 'walls' ? WALLPAPERS.map((d) => style('wall', d)).join('') + FLOORS.map((d) => style('floor', d)).join('') : ''}</div>`;
+  $('tray').innerHTML = `<div class="tabs">${TABS.map(([id, t]) => `<button class="${id === tab ? 'on' : ''}" data-act="tab" data-arg="${id}">${t}</button>`).join('')}</div>${isStyle(tab) ? styleBar(tab) : ''}
+    <div class="stickers">${isStyle(tab) ? styles(tab) : FURNITURE.filter((d) => d.tab === tab).sort((a, b) => a.level - b.level).map(sticker).join('')}</div>`;
   $('tray').querySelector('.stickers').scrollTop = old;
 }
 export function take(id) {
@@ -217,8 +234,8 @@ act('recipe', (id) => { const had = G.save.recipes[id]; if (!buyRecipe(id)) retu
 
 addSheet('shop', (el) => {
   const body = shopTab === 'upgrades' ? `<div class="card scroll">${UPGRADES.map((u) => { const lv = up(u.id), c = upgradeCost(u, lv); return `<div class="row">${img(u.icon)}<div><b>${u.name}</b><small>${u.text}<br>${lv} of ${u.max}</small></div>${lv >= u.max ? '<span class="tag y">Max</span>' : `<button class="btn small yellow" data-act="upgrade" data-arg="${u.id}">${img('coin')}${num(c)}</button>`}</div>`; }).join('')}</div>`
-    : `<div class="card scroll" style="padding:.6rem;display:flex"><div class="stickers" style="overflow:visible;height:max-content;border-radius:1.4rem">${shopTab === 'furniture' ? FURNITURE.filter((d) => !d.fixed).sort((a, b) => a.level - b.level || a.price - b.price).map(sticker).join('') : WALLPAPERS.map((d) => style('wall', d)).join('') + FLOORS.map((d) => style('floor', d)).join('')}</div></div>`;
-  el.innerHTML = head(money()) + `${title('Shop')}<div class="tabs">${[['upgrades', 'Upgrades'], ['furniture', 'Furniture'], ['styles', 'Walls & floors']].map(([id, t]) => `<button class="${shopTab === id ? 'on' : ''}" data-act="shoptab" data-arg="${id}">${t}</button>`).join('')}</div>${body}`;
+    : `<div class="card scroll" style="padding:.6rem;display:flex"><div class="stickers" style="overflow:visible;height:max-content;border-radius:1.4rem">${shopTab === 'furniture' ? FURNITURE.filter((d) => !d.fixed).sort((a, b) => a.level - b.level || a.price - b.price).map(sticker).join('') : styles(shopTab)}</div></div>`;
+  el.innerHTML = head(money()) + `${title('Shop')}<div class="tabs">${[['upgrades', 'Upgrades'], ['furniture', 'Furniture'], ['wall', 'Walls'], ['floor', 'Floors']].map(([id, t]) => `<button class="${shopTab === id ? 'on' : ''}" data-act="shoptab" data-arg="${id}">${t}</button>`).join('')}</div>${body}`;
 });
 act('shoptab', (t) => { shopTab = t; $('sheet').innerHTML = ''; refresh(); });
 act('upgrade', (id) => { if (!buyUpgrade(id)) return poor(); sfx('coin'); refresh(); return 'quiet'; });

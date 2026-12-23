@@ -2,7 +2,7 @@ import { G, boot, step, persist, on, log, offline } from './game.js';
 import { native } from './native.js';
 import { view, render, edgeScroll } from './scene.js';
 import './capsules.js';
-import { $, hud, toast, welcome, showHeld, openSheet, goBack, closeModal, sheetOpen, act } from './ui.js';
+import { $, hud, toast, welcome, showHeld, openSheet, goBack, closeModal, sheetOpen, refresh, act } from './ui.js';
 import { perf, checkUpdate, setSimulator } from './debug.js';
 
 addEventListener('error', (e) => log(`ERROR ${e.message} (${(e.filename || '').split('/').pop()}:${e.lineno})`));
@@ -43,7 +43,7 @@ on('room', () => { if (view.held) { view.held = null; showHeld(); } });
 
 /** Android back button. Returns false when there is nothing left to close. */
 window.onBack = () => {
-  if (!$('modal').hidden) closeModal(); else if (sheetOpen()) goBack(); else if (G.editing) document.querySelector('[data-act=done]').click(); else return false;
+  if (!$('modal').hidden) closeModal(); else if (sheetOpen()) goBack(); else if (view.look) { view.look = null; refresh(); } else if (G.editing) document.querySelector('[data-act=done]').click(); else return false;
   return true;
 };
 act('debug', () => openSheet('debug'));

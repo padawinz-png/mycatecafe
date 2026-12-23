@@ -198,14 +198,14 @@ export const FURNITURE = [
   f('xmasTree', 'Holiday tree', 'decor', 1, 1, 900, 10),
   f('jukebox', 'Jukebox', 'decor', 1, 1, 1500, 12),
   f('goldenPaw', 'Golden paw', 'decor', 1, 1, 5000, 18),
-  f('window', 'Awning window', 'walls', 2, 1, 120, 1, { layer: 'wall' }),
-  f('menuBoard', 'Menu board', 'walls', 2, 1, 100, 1, { layer: 'wall' }),
-  f('picture', 'Cat portrait', 'walls', 1, 1, 140, 2, { layer: 'wall' }),
-  f('clock', 'Cat clock', 'walls', 1, 1, 180, 3, { layer: 'wall' }),
-  f('wallShelf', 'Wall shelf', 'walls', 2, 1, 240, 4, { layer: 'wall' }),
-  f('bunting', 'Bunting', 'walls', 3, 1, 260, 5, { layer: 'wall' }),
-  f('neonHeart', 'Neon heart', 'walls', 1, 1, 750, 9, { layer: 'wall' }),
-  f('lanterns', 'Paw lanterns', 'walls', 2, 1, 880, 11, { layer: 'wall' }),
+  f('window', 'Awning window', 'decor', 2, 1, 120, 1, { layer: 'wall' }),
+  f('menuBoard', 'Menu board', 'decor', 2, 1, 100, 1, { layer: 'wall' }),
+  f('picture', 'Cat portrait', 'decor', 1, 1, 140, 2, { layer: 'wall' }),
+  f('clock', 'Cat clock', 'decor', 1, 1, 180, 3, { layer: 'wall' }),
+  f('wallShelf', 'Wall shelf', 'decor', 2, 1, 240, 4, { layer: 'wall' }),
+  f('bunting', 'Bunting', 'decor', 3, 1, 260, 5, { layer: 'wall' }),
+  f('neonHeart', 'Neon heart', 'decor', 1, 1, 750, 9, { layer: 'wall' }),
+  f('lanterns', 'Paw lanterns', 'decor', 2, 1, 880, 11, { layer: 'wall' }),
 ];
 export const FURN = Object.fromEntries(FURNITURE.map((x) => [x.id, x]));
 /** How a cat can feel, with the words shown to the player. */
@@ -215,7 +215,7 @@ export const FEELINGS = {
   grumpy: ['Grumpy', 'Bored. Some attention would help'], sad: ['Sad', 'Needs care and rest'], asleep: ['Asleep', 'Resting. Beds make naps quicker'],
 };
 
-export const TABS = [['seats', 'Seats'], ['tables', 'Tables'], ['cats', 'Cats'], ['decor', 'Decor'], ['walls', 'Walls']];
+export const TABS = [['seats', 'Seats'], ['tables', 'Tables'], ['cats', 'Cats'], ['decor', 'Decor'], ['wall', 'Walls'], ['floor', 'Floors']];
 
 export const RECIPES = [
   { id: 'espresso', name: 'Pawspresso', level: 1, cost: 0, price: 12 },
@@ -237,24 +237,7 @@ export const UPGRADES = [
   { id: 'helper', name: 'Barista helper', text: 'Serves waiting guests by itself', icon: 'helper', max: 3, cost: 900 },
 ];
 
-export const WALLPAPERS = [
-  { id: 'rose', name: 'Peach wall', price: 0, a: '#f9e3d3', b: '#f6dac7', base: '#fff6e8', kind: 'stripe' },
-  { id: 'mint', name: 'Mint stripes', price: 250, a: '#dcefe6', b: '#cde6db', base: '#fff6e8', kind: 'stripe' },
-  { id: 'lilac', name: 'Lilac dots', price: 350, a: '#e6ddee', b: '#d6cae5', base: '#fff6e8', kind: 'dot' },
-  { id: 'sky', name: 'Sky clouds', price: 500, a: '#d3e8ef', b: '#fffdf8', base: '#fff6e8', kind: 'cloud' },
-  { id: 'honey', name: 'Honey hearts', price: 650, a: '#fbeac0', b: '#f5d896', base: '#fff6e8', kind: 'heart' },
-  { id: 'hedge', name: 'Garden hedge', price: 800, a: '#b9d3a8', b: '#a4c496', base: '#fff6e8', kind: 'hedge' },
-  { id: 'night', name: 'Starry night', price: 1200, a: '#7d7698', b: '#f3c65f', base: '#d6cae5', kind: 'star' },
-];
-export const FLOORS = [
-  { id: 'peach', name: 'Oak planks', price: 0, a: '#f1dcb8', b: '#e6cba0', kind: 'plank' },
-  { id: 'mint', name: 'Mint tiles', price: 250, a: '#e3f0e8', b: '#d3e7dc', kind: 'tile' },
-  { id: 'lilac', name: 'Lilac planks', price: 350, a: '#e9e0ee', b: '#d6c8e0', kind: 'plank' },
-  { id: 'rose', name: 'Rose tiles', price: 500, a: '#fae6df', b: '#f5d6cc', kind: 'tile' },
-  { id: 'grass', name: 'Soft grass', price: 800, a: '#cfe0b8', b: '#b4cd9b', kind: 'grass' },
-  { id: 'sky', name: 'Pool tiles', price: 900, a: '#dcecf2', b: '#c9e1ea', kind: 'tile' },
-  { id: 'choco', name: 'Walnut planks', price: 1200, a: '#d3ac8a', b: '#b98a67', kind: 'plank' },
-];
+export { WALLPAPERS, FLOORS, STYLES } from './styles.js';
 
 /** The cafe starts as 7 by 8 tiles. Every expansion adds two columns or two rows. */
 export const START_COLS = 7, START_ROWS = 8, MAX_COLS = 21, MAX_ROWS = 24, GROW = 2;

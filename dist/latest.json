@@ -1,12 +1,12 @@
 {
-  "versionCode": 10600,
-  "versionName": "1.6.0",
-  "file": "cat-puccino-club-1.6.0.apk",
-  "size": 261284,
-  "sha256": "00479e41384e6ea6daad8e4ac8f80b9c12056b115f163b22e77728ed4f3ea0e4",
+  "versionCode": 10700,
+  "versionName": "1.7.0",
+  "file": "cat-puccino-club-1.7.0.apk",
+  "size": 276279,
+  "sha256": "7718ed6632172bbba4176289b049c7340f3b5c27bb54d113b68747fe1a7b7651",
   "notes": [
-    "A new capsule machine: the classic gashapon",
-    "Watch your token go in, the handle turn and the capsule drop behind the flap",
-    "Capsules shake and burst open to show your cat, one by one when you open 10"
+    "50 new floors and 50 new wallpapers",
+    "Floors and Walls have their own tabs in the editor and the shop",
+    "Try a floor or wallpaper in your cafe before you buy it"
   ]
 }

@@ -36,5 +36,3 @@ export const KNOB = 120;
 export const machineKnob = () => ell(0, 0, 54, 54, STEEL, L) + g(0, 0, rect(-50, -15, 100, 30, 13, C.paper, L) + ell(0, 0, 5, 5, INK, ''), 'rotate(-24)');
 /** The clear flap, drawn in the door area. */
 export const machineFlap = () => path('M-88,-70 V-88 Q-88,-104 -72,-104 H72 Q88,-104 88,-88 V-70Z', '#dff1f3', `fill-opacity=".55" ${T}`);
-/** The whole machine in one drawing. */
-export const machineAll = () => machineBody() + clip('M-164,-542 h328 v262 h-328Z', machineBalls()) + machineFront() + g(...MACHINE.knob, machineKnob()) + machineFlap();

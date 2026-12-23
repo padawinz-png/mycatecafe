@@ -100,6 +100,8 @@ const TYPES = { '.html': 'text/html', '.js': 'text/javascript', '.css': 'text/cs
     g.loadGame(g.parseSave(JSON.stringify(rooms))); const joined = S().rooms.cafe, has = (id, x, y) => joined.items.some((i) => i.id === id && i.x === x && i.y === y);
     o['old rooms become one big cafe'] = Object.keys(S().rooms).length === 1 && S().room === 'cafe' && joined.cols === 21 && joined.rows === 22;
     const odd = g.newSave(); odd.rooms.cafe.wall = 'gone'; odd.floors = ['peach', 'gone', 'diner']; odd.rooms.cafe.floor = 'diner'; const fixed = g.parseSave(odd);
+    o['148 pieces of furniture, drawn at their real size'] = D.FURNITURE.length === 148 && new Set(D.FURNITURE.map((d) => d.id)).size === 148 && new Set(D.FURNITURE.map((d) => d.name)).size === 148 && D.FURNITURE.every((d) => { const a = A.FURN_ART[d.id]; return a && a[0] === d.w && a[1] === d.h; });
+    o['every piece is in a tab and can be reached'] = D.FURNITURE.every((d) => d.fixed || (D.TABS.some(([t]) => t === d.tab) && d.level <= D.MAX_LEVEL && d.price > 0));
     o['unknown styles are replaced'] = fixed.rooms.cafe.wall === 'rose' && fixed.rooms.cafe.floor === 'diner' && fixed.floors.join() === 'peach,diner';
     o['57 floors and 57 wallpapers'] = [D.FLOORS, D.WALLPAPERS].every((l) => l.length === 57 && new Set(l.map((d) => d.id)).size === 57 && new Set(l.map((d) => d.name)).size === 57);
     o['furniture from old rooms is kept'] = has('tableTeal', 9, 3) && has('sofa', 19, 9) && has('stoolTeal', 1, 14) && has('sofa', 7, 16) && has(wallId, 8, 0) && S().stash[wallId] === 1 && joined.items.length === own + 5;

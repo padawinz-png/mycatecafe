@@ -1,12 +1,12 @@
 {
-  "versionCode": 10700,
-  "versionName": "1.7.0",
-  "file": "cat-puccino-club-1.7.0.apk",
-  "size": 276279,
-  "sha256": "7718ed6632172bbba4176289b049c7340f3b5c27bb54d113b68747fe1a7b7651",
+  "versionCode": 10800,
+  "versionName": "1.8.0",
+  "file": "cat-puccino-club-1.8.0.apk",
+  "size": 293535,
+  "sha256": "762aa6088f1eb1fb7bf85205fbc7fbade65f9cbd6e1007832663360dcbf20393",
   "notes": [
-    "50 new floors and 50 new wallpapers",
-    "Floors and Walls have their own tabs in the editor and the shop",
-    "Try a floor or wallpaper in your cafe before you buy it"
+    "100 new items: seats, tables, carpets, plants, cat things, decor and wall decor",
+    "New tabs in the editor for carpets, plants and wall decor",
+    "The Capsules button shows a capsule"
   ]
 }

@@ -1,7 +1,7 @@
 // HUD, bottom bar, edit tray and the full screen sheets.
 import { G, on, emit, level, allows, afford, up, roomCap, catsIn, recipePrice, catStars, missingCats, owns, setCatRoom, growth, growCafe, tiles, spawnTime, buyRecipe, buyUpgrade, setStyle, placeNew, moveItem, storeItem, findSpot, canPlace, layoutChanged, persist, tipBonus, brewTime, decor, feeling, moodBonus, actorOf, isDeleted, deleteCat, restoreCat, careFor, pet, treat, tuckIn, wake } from './game.js';
 import { CATS, NEW_CATS, RARITIES, TOKENS, FEELINGS, FURN, FURNITURE, TABS, RECIPES, UPGRADES, WALLPAPERS, FLOORS, STYLES, xpFor, recipeUpCost, upgradeCost } from './data.js';
-import { artUri, icon, furnUri, cat, MOODS, catPortrait, catHeadIcon, mysteryCat, MACHINE, machineAll, svg, uri } from './art.js';
+import { artUri, icon, furnUri, cat, MOODS, catPortrait, catHeadIcon, mysteryCat, capsule, CAPSULE_COLORS } from './art.js';
 import { swatch } from './styles.js';
 import { view, thumb, WALL, clampView, zoomToggle, zoomTo } from './scene.js';
 import { sfx } from './audio.js';
@@ -54,7 +54,7 @@ export function hud() {
   $('capsules').hidden = G.editing; $('capsules').classList.toggle('dot', (afford(TOKENS[0].coins) || Object.values(G.save.tokens).some((n) => n > 0)) && missingCats().length > 0);
 }
 $('bug').innerHTML = img('bug');
-$('capsules').innerHTML = `<img src="${artUri('machine', () => svg(MACHINE.box, machineAll()))}" alt="">Capsules`;
+$('capsules').innerHTML = `<img src="${artUri('capsuleIcon', () => capsule(CAPSULE_COLORS[2]))}" alt="">Capsules`;
 act('zoom', zoomToggle);
 $('nav').innerHTML = [['cat', 'Cats', 'album'], ['cup', 'Menu', 'menu'], ['sofa', 'Edit', 'edit'], ['bag', 'Shop', 'shop'], ['map', 'Expand', 'expand']]
   .map(([i, t, a]) => a === 'edit' ? `<button class="main" data-act="edit"><span>${img(i)}</span>${t}</button>` : `<button data-act="open" data-arg="${a}">${img(i)}${t}</button>`).join('');
@@ -93,10 +93,11 @@ act('style-no', () => { view.look = null; refresh(); });
 act('style-buy', () => { const [kind, id] = Object.entries(view.look)[0]; if (!setStyle(kind, id)) return poor(); view.look = null; toast(`${STYLES[kind][id].name} is yours`); sfx('coin'); refresh(); return 'quiet'; });
 const sticker = (d) => { const n = G.save.stash[d.id], h = view.held?.isNew && view.held.id === d.id, ok = allows(d.level) || n;
   return `<button class="sticker ${ok ? '' : 'locked'}" data-act="take" data-arg="${d.id}" aria-label="${d.name}"><img class="art" src="${furnUri(d.id)}" alt="">${h ? '<span class="tag y">Placing</span>' : n ? `<span class="tag g">${n} in box</span>` : ok ? price(d.price) : `<span class="tag">Cozy ${d.level}</span>`}</button>`; };
+const pieces = (tab) => FURNITURE.filter((d) => d.tab === tab).sort((a, b) => a.level - b.level || a.price - b.price).map(sticker).join('');
 function tray() {
   const old = $('tray').querySelector('.stickers')?.scrollTop || 0;
   $('tray').innerHTML = `<div class="tabs">${TABS.map(([id, t]) => `<button class="${id === tab ? 'on' : ''}" data-act="tab" data-arg="${id}">${t}</button>`).join('')}</div>${isStyle(tab) ? styleBar(tab) : ''}
-    <div class="stickers">${isStyle(tab) ? styles(tab) : FURNITURE.filter((d) => d.tab === tab).sort((a, b) => a.level - b.level).map(sticker).join('')}</div>`;
+    <div class="stickers">${isStyle(tab) ? styles(tab) : pieces(tab)}</div>`;
   $('tray').querySelector('.stickers').scrollTop = old;
 }
 export function take(id) {
@@ -234,8 +235,8 @@ act('recipe', (id) => { const had = G.save.recipes[id]; if (!buyRecipe(id)) retu
 
 addSheet('shop', (el) => {
   const body = shopTab === 'upgrades' ? `<div class="card scroll">${UPGRADES.map((u) => { const lv = up(u.id), c = upgradeCost(u, lv); return `<div class="row">${img(u.icon)}<div><b>${u.name}</b><small>${u.text}<br>${lv} of ${u.max}</small></div>${lv >= u.max ? '<span class="tag y">Max</span>' : `<button class="btn small yellow" data-act="upgrade" data-arg="${u.id}">${img('coin')}${num(c)}</button>`}</div>`; }).join('')}</div>`
-    : `<div class="card scroll" style="padding:.6rem;display:flex"><div class="stickers" style="overflow:visible;height:max-content;border-radius:1.4rem">${shopTab === 'furniture' ? FURNITURE.filter((d) => !d.fixed).sort((a, b) => a.level - b.level || a.price - b.price).map(sticker).join('') : styles(shopTab)}</div></div>`;
-  el.innerHTML = head(money()) + `${title('Shop')}<div class="tabs">${[['upgrades', 'Upgrades'], ['furniture', 'Furniture'], ['wall', 'Walls'], ['floor', 'Floors']].map(([id, t]) => `<button class="${shopTab === id ? 'on' : ''}" data-act="shoptab" data-arg="${id}">${t}</button>`).join('')}</div>${body}`;
+    : `<div class="card scroll" style="padding:.6rem;display:flex"><div class="stickers" style="overflow:visible;height:max-content;border-radius:1.4rem">${shopTab === 'furniture' ? TABS.filter(([id]) => !isStyle(id)).map(([id, name]) => `<h3>${name}</h3>${pieces(id)}`).join('') : styles(shopTab)}</div></div>`;
+  el.innerHTML = head(money()) + `${title('Shop')}<div class="tabs">${[['upgrades', 'Upgrades'], ['furniture', 'Furniture'], ['wall', 'Wallpaper'], ['floor', 'Floors']].map(([id, t]) => `<button class="${shopTab === id ? 'on' : ''}" data-act="shoptab" data-arg="${id}">${t}</button>`).join('')}</div>${body}`;
 });
 act('shoptab', (t) => { shopTab = t; $('sheet').innerHTML = ''; refresh(); });
 act('upgrade', (id) => { if (!buyUpgrade(id)) return poor(); sfx('coin'); refresh(); return 'quiet'; });
@@ -294,4 +295,4 @@ care('c-pet', (a) => a.need === 'heart' ? careFor(a) : pet(a), 'meow'); care('c-
 let hudQ = false;
 on('change', () => { if (hudQ) return; hudQ = true; requestAnimationFrame(() => { hudQ = false; hud(); }); });
 export function welcome(o) { modal(`<h2>Welcome back!</h2><p class="muted">Your cats kept the cafe running.</p><div class="facts" style="font-size:2rem"><span>${img('coin')}+${num(o.coins)}</span><span>${img('heart')}+${num(o.hearts)}</span></div><button class="btn green wide" data-act="modal-close">Thank you!</button>`); }
-export { catHeadIcon, uri };
+export { catHeadIcon };

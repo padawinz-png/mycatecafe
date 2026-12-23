@@ -48,7 +48,7 @@ function showBall(el) {
 }
 /** Stars that fly out of an opening capsule: the rarer the cat, the more. */
 const sparks = (r) => Array.from({ length: 6 + r * 3 }, (_, k, n = 6 + r * 3) => `<img class="spark" style="--a:${k / n * 360 + (k % 2) * 12}deg;--d:${13 + (k % 3) * 3}rem" src="${icon(k % 3 ? 'star' : 'heart')}" alt="">`).join('');
-const gain = ({ i, rarity: r }) => `You already have ${CATS[i].name}, so you get ${DOUBLES[r].hearts} hearts and ${CATS[i].name} loves you ${DOUBLES[r].love} points more.`;
+const gain = ({ i, rarity: r, star }) => `You already have ${CATS[i].name}, so you get ${DOUBLES[r].hearts} hearts and ${CATS[i].name} loves you ${DOUBLES[r].love} points more.${star ? ` Now ${star} stars!` : ''}`;
 function showHaul(el) {
   const { cats, levelUp } = haul, n = cats.length, one = n === 1 && cats[0], cost = rankOf(rank).coins * n;
   const best = Math.max(...cats.map((c) => c.rarity)), d = one && CATS[one.i];

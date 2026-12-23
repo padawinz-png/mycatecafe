@@ -1,6 +1,6 @@
 # Cat-puccino Club
 
-A cozy cat cafe game for Android. Serve guests, care for cats, arrange the furniture on a grid, find 98 different cats in capsules and expand the cafe.
+A cozy cat cafe game for Android. Serve guests, care for cats, arrange the furniture on a grid, find 398 different cats in capsules and expand the cafe.
 
 ## Install
 
@@ -9,7 +9,7 @@ After that, update inside the game: tap the bug button at the top right, then **
 
 ## How it is built
 
-- `app/src/main/assets/game` is the game itself: plain JavaScript on a canvas, with all art drawn as SVG in the `art-*.js` files (cats, people, furniture, icons). Furniture is in `art-furniture.js` and `art-items.js`, with shared pieces in `art-parts.js`.
+- `app/src/main/assets/game` is the game itself: plain JavaScript on a canvas, with all art drawn as SVG in the `art-*.js` files (cats, people, furniture, icons). The first 98 cats are in `data.js` and the 300 after them are in `data-cats.js`, one line each. Their fur patterns and clothes are in `art-cats.js` and `art-cats-extra.js`. Furniture is in `art-furniture.js` and `art-items.js`, with shared pieces in `art-parts.js`.
   - `data.js` holds the cats, furniture, prices and levels. `game.js` holds the rules, `scene.js` draws and handles touch, `ui.js` has the screens and `debug.js` has the debug menu.
 - `app/src/main/java` is the Android shell: saving, vibration and the updater.
 
@@ -32,6 +32,8 @@ Saves from before 1.3 can have several rooms. `joinRooms` in `game.js` puts them
 ## Cat capsules
 
 New cats come from the capsule machine. The player buys bronze, silver or golden tokens (`TOKENS`), and one token gives one capsule. Every cat in `CATS` has a rarity. The odds of a pull are `BASE_ODDS`, with every step up in rarity multiplied by the luck of the token times the luck of the capsule level (`levelLuck`). Every opened capsule is one point towards the next level (`capsulesFor`). A cat the player already has gives love and hearts instead (`DOUBLES`). `pullOdds` in `game.js` is used both to draw and to show the odds, so they always match.
+
+Stars and rarity matter while a cat is in the cafe: every star adds to tips (`STAR_TIPS`) and rarer cats bring more guests (`RARE_GUESTS`), both up to a limit. `starLove` is the love needed for a star, and `catGifts` in `game.js` adds it all up.
 
 The machine is drawn in layers in `art-machine.js`, so `capsules.js` and `style.css` can animate it: paying, turning the handle, and the capsule falling behind the flap. The comment at the top of the file says which layers and points the page needs.
 

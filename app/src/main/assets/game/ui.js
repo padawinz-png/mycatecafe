@@ -1,6 +1,6 @@
 // HUD, bottom bar, edit tray and the full screen sheets.
-import { G, on, emit, level, allows, afford, up, roomCap, catsIn, recipePrice, catStars, missingCats, owns, setCatRoom, growth, growCafe, tiles, spawnTime, buyRecipe, buyUpgrade, setStyle, placeNew, moveItem, storeItem, findSpot, canPlace, layoutChanged, persist, tipBonus, brewTime, decor, feeling, moodBonus, actorOf, isDeleted, deleteCat, restoreCat, careFor, pet, treat, tuckIn, wake } from './game.js';
-import { CATS, NEW_CATS, RARITIES, TOKENS, FEELINGS, FURN, FURNITURE, TABS, RECIPES, UPGRADES, WALLPAPERS, FLOORS, STYLES, xpFor, recipeUpCost, upgradeCost } from './data.js';
+import { G, on, emit, level, allows, afford, up, roomCap, catsIn, recipePrice, catStars, catGift, catGifts, missingCats, owns, setCatRoom, growth, growCafe, tiles, spawnTime, buyRecipe, buyUpgrade, setStyle, placeNew, moveItem, storeItem, findSpot, canPlace, layoutChanged, persist, tipBonus, brewTime, decor, feeling, moodBonus, actorOf, isDeleted, deleteCat, restoreCat, careFor, pet, treat, tuckIn, wake } from './game.js';
+import { CATS, NEW_CATS, RARITIES, TOKENS, FEELINGS, FURN, FURNITURE, TABS, RECIPES, UPGRADES, WALLPAPERS, FLOORS, STYLES, STAR_TIPS, MOST_STAR_TIPS, MOST_RARE_GUESTS, starLove, xpFor, recipeUpCost, upgradeCost } from './data.js';
 import { artUri, icon, furnUri, cat, MOODS, catPortrait, catHeadIcon, mysteryCat, capsule, CAPSULE_COLORS } from './art.js';
 import { swatch } from './styles.js';
 import { view, thumb, WALL, clampView, zoomToggle, zoomTo } from './scene.js';
@@ -13,6 +13,16 @@ export const esc = (s) => String(s).replace(/[&<>"]/g, (c) => ({ '&': '&amp;', '
 export const img = (n, c = '') => `<img class="${c}" src="${icon(n)}" alt="">`;
 const furn = (id, c = 'f') => `<img class="${c}" src="${furnUri(id)}" alt="">`;
 export const catUri = (i, mood = 'neutral') => artUri(`cat:${i}:${mood}`, () => catPortrait(CATS[i], mood));
+const BLANK = 'data:image/gif;base64,R0lGODlhAQABAAAAACH5BAEKAAEALAAAAAABAAEAAAICTAEAOw==';
+/** A cat in a long list. It is drawn when it comes near the screen, see `drawCats`. */
+export const lateCat = (i, mood = 'neutral', c = '') => `<img class="${c}" data-cat="${i}:${mood}" src="${BLANK}" alt="">`;
+const drawCat = (el) => { const [i, mood] = el.dataset.cat.split(':'); el.src = catUri(+i, mood); el.removeAttribute('data-cat'); };
+const near = new IntersectionObserver((list) => list.forEach((x) => { if (x.isIntersecting) { near.unobserve(x.target); if (x.target.dataset.cat) drawCat(x.target); } }), { rootMargin: '400px 0px' });
+function drawCats(el) {
+  near.disconnect();
+  const all = [...el.querySelectorAll('[data-cat]')], seen = all.map((x) => { const { top, bottom } = x.getBoundingClientRect(); return bottom > 0 && top < innerHeight; });
+  all.forEach((x, k) => seen[k] ? drawCat(x) : near.observe(x));
+}
 /** The two bars that every cat has. */
 export const meters = (c) => `<div class="meters">${img('smile')}<span>Mood</span><div class="bar mood"><i style="width:${c.mood}%"></i></div>${img('bolt')}<span>Energy</span><div class="bar energy"><i style="width:${c.energy}%"></i></div></div>`;
 const price = (n) => `<span class="tag ${afford(n) ? '' : 'r'}">${img('coin')}${num(n)}</span>`;
@@ -58,8 +68,11 @@ $('capsules').innerHTML = `<img src="${artUri('capsuleIcon', () => capsule(CAPSU
 act('zoom', zoomToggle);
 $('nav').innerHTML = [['cat', 'Cats', 'album'], ['cup', 'Menu', 'menu'], ['sofa', 'Edit', 'edit'], ['bag', 'Shop', 'shop'], ['map', 'Expand', 'expand']]
   .map(([i, t, a]) => a === 'edit' ? `<button class="main" data-act="edit"><span>${img(i)}</span>${t}</button>` : `<button data-act="open" data-arg="${a}">${img(i)}${t}</button>`).join('');
-act('cozy', () => { const l = level(); modal(`<h2>Cozy level ${l}</h2><p class="muted">Serve guests, care for cats and add new furniture to level up.</p>
-  <div class="kv"><span>Next level</span><b>${Math.max(0, xpFor(l + 1) - G.save.xp)} points to go</b><span>Decor</span><b>${decor()}</b><span>Guests pay</span><b>+${Math.round((tipBonus() - 1) * 100)}%</b><span>Cat moods here</span><b>${moodBonus(G.save.room) < 0 ? '' : '+'}${Math.round(moodBonus(G.save.room) * 100)}%</b><span>Drinks take</span><b>${brewTime().toFixed(1)} s</b></div>
+const percent = (v, most) => `+${Math.round(v * 100)}%${most && v >= most ? ' (most)' : ''}`;
+/** What this cat gives while it is in the cafe. */
+const gifts = (i) => { const f = catGift(i); return `<div class="gifts">${G.save.cats[i] ? `<span>${img('coin')}${percent(f.tips)} tips</span>` : ''}<span>${img('smile')}${percent(f.guests)} guests</span></div>`; };
+act('cozy', () => { const l = level(); modal(`<h2>Cozy level ${l}</h2><p class="muted">Serve guests, care for cats and add new furniture to level up. Every star of a cat in your cafe adds ${STAR_TIPS * 100}% to tips, and rarer cats bring more guests.</p>
+  <div class="kv"><span>Next level</span><b>${Math.max(0, xpFor(l + 1) - G.save.xp)} points to go</b><span>Decor</span><b>${decor()}</b><span>Guests pay</span><b>+${Math.round((tipBonus() - 1) * 100)}%</b><span>From cat stars</span><b>${percent(catGifts().tips, MOST_STAR_TIPS)}</b><span>Cat moods here</span><b>${moodBonus(G.save.room) < 0 ? '' : '+'}${Math.round(moodBonus(G.save.room) * 100)}%</b><span>Guests from rare cats</span><b>${percent(catGifts().guests, MOST_RARE_GUESTS)}</b><span>A guest every</span><b>${spawnTime().toFixed(1)} s</b><span>Drinks take</span><b>${brewTime().toFixed(1)} s</b></div>
   <button class="toggle ${G.save.settings.sound ? 'on' : ''}" data-act="sound"><span>Sound</span><i></i></button><button class="btn wide" data-act="modal-close">Back to the cafe</button>`); });
 act('sound', (_, b) => { G.save.settings.sound = !G.save.settings.sound; b.classList.toggle('on', G.save.settings.sound); persist(); });
 
@@ -147,7 +160,7 @@ act('h-store', () => { storeItem(G.save.room, view.held.from); drop(); toast('Pu
 
 // ---------------------------------------------------------------- sheets
 
-let open = null, sel = 0, shopTab = 'upgrades';
+let open = null, sel = 0, albumTab = 'mine', shopTab = 'upgrades';
 const sheets = {};
 export const addSheet = (name, fn, cls = '') => { sheets[name] = { fn, cls }; };
 export function openSheet(name) { if (G.editing) return; $('toast').classList.remove('on'); open = name; $('sheet').className = sheets[name].cls; $('sheet').hidden = false; $('sheet').innerHTML = ''; refresh(); }
@@ -160,7 +173,7 @@ export function refresh() {
   hud(); if (G.editing) tray(); if (!open) return;
   const s = $('sheet').querySelector('.scroll')?.scrollTop || 0, tx = $('sheet').querySelector('.tabs')?.scrollLeft || 0;
   sheets[open].fn($('sheet'));
-  const n = $('sheet').querySelector('.scroll'), t = $('sheet').querySelector('.tabs'); if (n) n.scrollTop = s; if (t) t.scrollLeft = tx;
+  const n = $('sheet').querySelector('.scroll'), t = $('sheet').querySelector('.tabs'); if (n) n.scrollTop = s; if (t) t.scrollLeft = tx; drawCats($('sheet'));
 }
 act('open', openSheet); act('close', goBack);
 export const title = (t) => `<h1>${t}</h1>`;
@@ -168,21 +181,23 @@ export const head = (left) => `<div class="head">${left}<button class="round" da
 
 /** Tag with the rarity of a cat. */
 export const rarity = (r) => `<span class="rarity" style="--rarity:${RARITIES[r].color}">${RARITIES[r].name}</span>`;
+const stars = (n) => `<div class="stars">${[1, 2, 3, 4, 5].map((k) => img(k <= n ? 'star' : 'starOff')).join('')}</div>`;
 const byRarity = CATS.map((_, i) => i).sort((a, b) => CATS[a].rarity - CATS[b].rarity || a - b);
 addSheet('album', (el) => {
   if (isDeleted(sel)) sel = +(Object.keys(G.save.cats)[0] ?? CATS.findIndex((_, i) => !isDeleted(i)));
   if (sel < 0) { el.innerHTML = head('') + `${title('Cat album')}<div class="card"><p style="margin-bottom:.8rem">You deleted every cat. Bring some back in the gallery, under Cats in the debug menu.</p></div>`; sel = 0; return; }
   const have = Object.keys(G.save.cats).length, d = CATS[sel], own = G.save.cats[sel];
-  const stars = (n) => `<div class="stars">${[1, 2, 3, 4, 5].map((k) => img(k <= n ? 'star' : 'starOff')).join('')}</div>`;
   const loves = `<div class="loves">${d.loves.length ? d.loves.map((id) => `<div>${furn(id)}${owns(id) ? img('check', 'got') : ''}</div>`).join('') : '<span class="muted">Everything about<br>your cafe</span>'}</div>`;
   const where = own ? (own.room ? `<button class="btn small white" data-act="rest" data-arg="${sel}">Send home</button>` : `<button class="btn small green" data-act="invite" data-arg="${sel}">Invite to the cafe</button>`) : '<span class="muted">Found in capsules</span>';
   el.innerHTML = head(`<div class="pill">${img('cat')}${have}/${CATS.length - Object.keys(G.save.deleted).length}</div><div class="pill">${img('heart')}${num(G.save.hearts)}</div>`) + `${title('Cat album')}
     <div class="hero"><div class="pic">${own ? `<img class="cat" src="${catUri(sel, own.mood !== undefined ? feeling(sel) : 'neutral')}" alt="">` : `<img style="height:9rem;bottom:3rem" src="${artUri('mystery', mysteryCat)}" alt="">`}</div>
-    <div class="card"><h2>${own ? d.name : '???'}</h2>${rarity(d.rarity)}${own ? stars(catStars(sel)) : ''}${own ? `<span class="feel">${FEELINGS[feeling(sel)][0]}</span>${meters(own)}` : ''}${own && !d.loves.length ? '' : `<span class="muted">Loves</span>${loves}`}${where}</div></div>
-    <div class="card scroll" style="padding:.9rem"><div class="album">${byRarity.map((i) => { const c = CATS[i], o = G.save.cats[i]; if (isDeleted(i)) return ''; return `<button class="${i === sel ? 'on' : ''} ${o ? '' : 'q'}" style="--rarity:${RARITIES[c.rarity].color}" data-act="cat" data-arg="${i}">${o ? `<img class="c" src="${catUri(i, feeling(i))}" alt="">${o.room ? '' : img('zzz', 'z')}${c.name.split(' ').pop()}` : `<img class="c" src="${artUri('mystery', mysteryCat)}" alt="">???`}</button>`; }).join('')}</div></div>`
+    <div class="card"><h2>${own ? d.name : '???'}</h2>${rarity(d.rarity)}${own ? `${stars(catStars(sel))}<span class="muted">${catStars(sel) < 5 ? `${starLove(catStars(sel) + 1) - own.love} love to the next star` : 'Loves you fully'}</span>` : ''}${gifts(sel)}${own && !own.room ? '<span class="muted">Only while in the cafe</span>' : ''}${own ? `<span class="feel">${FEELINGS[feeling(sel)][0]}</span>${meters(own)}` : ''}${own && !d.loves.length ? '' : `<span class="muted">Loves</span>${loves}`}${where}</div></div>
+    <div class="tabs">${[['mine', `Your cats (${have})`], ['all', `All cats (${CATS.length - Object.keys(G.save.deleted).length})`]].map(([id, t]) => `<button class="${id === albumTab ? 'on' : ''}" data-act="album-tab" data-arg="${id}">${t}</button>`).join('')}</div>
+    <div class="card scroll" style="padding:.9rem"><div class="album">${byRarity.filter((i) => albumTab === 'all' || G.save.cats[i]).map((i) => { const c = CATS[i], o = G.save.cats[i]; if (isDeleted(i)) return ''; return `<button class="${i === sel ? 'on' : ''} ${o ? '' : 'q'}" style="--rarity:${RARITIES[c.rarity].color}" data-act="cat" data-arg="${i}">${o ? `${lateCat(i, feeling(i), 'c')}${o.room ? '' : img('zzz', 'z')}${c.name.split(' ').pop()}` : `<img class="c" src="${artUri('mystery', mysteryCat)}" alt="">???`}</button>`; }).join('')}</div></div>`
     + (missingCats().length ? '<button class="btn wide yellow" style="margin-top:.8rem;flex:none" data-act="open" data-arg="capsules">To the capsule machine</button>' : '');
 });
 act('cat', (i) => { sel = +i; refresh(); });
+act('album-tab', (t) => { albumTab = t; $('sheet').innerHTML = ''; refresh(); });
 act('rest', (i) => ask(`Send ${CATS[i].name} home?`, 'This makes space for another cat. You can invite this cat back at any time.', 'Rest at home', () => { setCatRoom(+i, null); refresh(); }));
 act('invite', (i) => { if (!setCatRoom(+i, 'cafe')) { emit('toast', `Your cafe is full (${roomCap('cafe')} cats). Expand it for more space.`); return 'quiet'; } sfx('meow'); refresh(); return 'quiet'; });
 export const pickCat = (i) => { sel = i; };
@@ -199,7 +214,7 @@ addSheet('gallery', (el) => {
   const from = galTab === 'new' ? list.findIndex((i) => i >= G.save.reviewAt) : 0, resume = galTab === 'new' && G.save.reviewAt > NEW_CATS && from > 0;
   el.innerHTML = head(`<div class="pill">${img('cat')}${CATS.length - gone} cats</div>`) + `${title('Cat gallery')}<div class="tabs">${tabs.map(([id, t]) => `<button class="${id === galTab ? 'on' : ''}" data-act="gal-tab" data-arg="${id}">${t}</button>`).join('')}</div>
     ${galTab === 'deleted' || !list.length ? '' : `<button class="btn wide" style="margin-bottom:.8rem;flex:none" data-act="gal-start" data-arg="${resume ? list[from] : list[0]}">${resume ? `Continue at ${CATS[list[from]].name}` : 'Look one by one'}</button>`}
-    <div class="card scroll" style="padding:.9rem">${list.length ? `<div class="gallery">${list.map((i) => `<button data-act="${galTab === 'deleted' ? 'gal-back' : 'gal-start'}" data-arg="${i}"><img loading="lazy" src="${catUri(i)}" alt=""><b>${CATS[i].name}</b>${galTab === 'deleted' ? '<span class="tag g">Bring back</span>' : ''}</button>`).join('')}</div>` : `<p class="muted" style="text-align:center;padding:2rem 0">${galTab === 'deleted' ? 'No deleted cats. Cats you delete can be brought back here.' : 'No cats left here.'}</p>`}</div>
+    <div class="card scroll" style="padding:.9rem">${list.length ? `<div class="gallery">${list.map((i) => `<button data-act="${galTab === 'deleted' ? 'gal-back' : 'gal-start'}" data-arg="${i}">${lateCat(i)}<b>${CATS[i].name}</b>${galTab === 'deleted' ? '<span class="tag g">Bring back</span>' : ''}</button>`).join('')}</div>` : `<p class="muted" style="text-align:center;padding:2rem 0">${galTab === 'deleted' ? 'No deleted cats. Cats you delete can be brought back here.' : 'No cats left here.'}</p>`}</div>
     ${galTab === 'deleted' && gone ? '<button class="btn wide white" style="margin-top:.8rem;flex:none" data-act="gal-copy">Copy the list of names</button>' : ''}`;
 });
 function reviewOne(el, i) {
@@ -269,6 +284,7 @@ act('grow', (side) => {
   sfx('fanfare'); closeSheet(); zoomTo(0); toast(side === 'cols' ? 'Your cafe is wider now' : 'Your cafe is deeper now'); return 'quiet';
 });
 
+on('star', (i) => { toast(`${CATS[i].name} has ${catStars(i)} stars now: ${percent(catGift(i).tips)} tips`); sfx('fanfare'); });
 on('level', (l) => {
   if (open === 'debug') { toast(`Cozy level ${l}`); return; }
   const f = FURNITURE.filter((d) => d.level === l), r = RECIPES.filter((d) => d.level === l), p = ['cols', 'rows'].some((s) => growth(s)?.level === l);
@@ -284,7 +300,7 @@ function peek() {
   const el = $('peek'), a = peeked && G.save.cats[peeked.cat] && actorOf(peeked.cat);
   if (!a || G.editing || peekT <= 0) { peeked = null; if (!el.hidden) { el.hidden = true; el.innerHTML = peek.last = ''; } return; }
   const c = G.save.cats[a.cat], f = feeling(a.cat), asleep = a.pose === 'sleep';
-  const html = `<img class="face" src="${catUri(a.cat, f)}" alt=""><div><b>${CATS[a.cat].name}</b> <span class="say">${FEELINGS[f][0]}. ${FEELINGS[f][1]}</span>${meters({ mood: Math.round(c.mood), energy: Math.round(c.energy) })}</div>
+  const html = `<img class="face" src="${catUri(a.cat, f)}" alt=""><div><div class="who"><b>${CATS[a.cat].name}</b>${stars(catStars(a.cat))}${gifts(a.cat)}</div><span class="say">${FEELINGS[f][0]}. ${FEELINGS[f][1]}</span>${meters({ mood: Math.round(c.mood), energy: Math.round(c.energy) })}</div>
     <div class="acts"><button class="btn small" data-act="c-pet" ${asleep ? 'disabled' : ''}>Pet</button><button class="btn small yellow" data-act="c-treat" ${asleep ? 'disabled' : ''}>${img('coin')}5 Fish</button>${asleep ? '<button class="btn small violet" data-act="c-wake">Wake up</button>' : '<button class="btn small violet" data-act="c-nap">Nap</button>'}</div>`;
   el.hidden = false; el.classList.toggle('high', (a.y - (a.lift || 0) + WALL) * view.tile - view.y > view.h * .62); if (html !== peek.last) el.innerHTML = peek.last = html;
 }

@@ -23,7 +23,7 @@ const TYPES = { '.html': 'text/html', '.js': 'text/javascript', '.css': 'text/cs
   await page.goto(url); await page.waitForTimeout(600);
   const rules = await page.evaluate(async () => {
     const g = await import('./game.js'), D = await import('./data.js'), S = () => g.G.save, o = {};
-    o['98 cats, all different and with real furniture'] = D.CATS.length === 98 && new Set(D.CATS.map((c) => c.name)).size === 98 && D.CATS.every((c) => c.loves.every((l) => D.FURN[l]));
+    o['398 cats, all different and with real furniture'] = D.CATS.length === 398 && new Set(D.CATS.map((c) => c.name)).size === 398 && new Set(D.CATS.map(({ name, rarity, loves, ...look }) => JSON.stringify(look))).size === 398 && D.CATS.every((c) => c.base && !('mark' in c && !c.mark)) && D.CATS.every((c) => c.loves.every((l) => D.FURN[l]));
     o['overlap refused'] = !g.canPlace('cafe', { uid: 0, id: 'sofa', x: 0, y: 1 });
     o['door mat kept clear'] = !g.canPlace('cafe', { uid: 0, id: 'stoolTeal', x: 3, y: 7 });
     o['out of bounds refused'] = !g.canPlace('cafe', { uid: 0, id: 'sofa', x: 6, y: 5 });
@@ -102,6 +102,13 @@ const TYPES = { '.html': 'text/html', '.js': 'text/javascript', '.css': 'text/cs
     const odd = g.newSave(); odd.rooms.cafe.wall = 'gone'; odd.floors = ['peach', 'gone', 'diner']; odd.rooms.cafe.floor = 'diner'; const fixed = g.parseSave(odd);
     o['148 pieces of furniture, drawn at their real size'] = D.FURNITURE.length === 148 && new Set(D.FURNITURE.map((d) => d.id)).size === 148 && new Set(D.FURNITURE.map((d) => d.name)).size === 148 && D.FURNITURE.every((d) => { const a = A.FURN_ART[d.id]; return a && a[0] === d.w && a[1] === d.h; });
     o['every piece is in a tab and can be reached'] = D.FURNITURE.every((d) => d.fixed || (D.TABS.some(([t]) => t === d.tab) && d.level <= D.MAX_LEVEL && d.price > 0));
+    { const s0 = g.newSave(); s0.cats = { 0: { room: 'cafe', love: 0, mood: 75, energy: 85 } }; const keep = g.G.save; g.loadGame(g.parseSave(s0)); const c0 = S().cats[0], tip = g.tipBonus(), rate = g.spawnTime(), legend = D.CATS.findIndex((c) => c.rarity === 4);
+      o['stars need the love in the table'] = [[0, 1], [11, 1], [12, 2], [47, 2], [48, 3], [108, 4], [191, 4], [192, 5], [900, 5]].every(([l, n]) => { c0.love = l; return g.catStars(0) === n; });
+      o['stars raise tips'] = near(g.tipBonus(), tip + .04);
+      S().cats[legend] = { room: null, love: 0, mood: 75, energy: 85 }; const home = g.spawnTime(); S().cats[legend].room = 'cafe';
+      o['only rare cats in the cafe bring guests'] = near(home, rate) && Math.abs(g.spawnTime() / rate - 1.01 / 1.09) < 1e-6;
+      D.CATS.forEach((_, i) => { S().cats[i] = { room: 'cafe', love: 999, mood: 75, energy: 85 }; }); o['both bonuses have a limit'] = g.catGifts().tips === D.MOST_STAR_TIPS && g.catGifts().guests === D.MOST_RARE_GUESTS;
+      g.loadGame(keep); }
     o['unknown styles are replaced'] = fixed.rooms.cafe.wall === 'rose' && fixed.rooms.cafe.floor === 'diner' && fixed.floors.join() === 'peach,diner';
     o['57 floors and 57 wallpapers'] = [D.FLOORS, D.WALLPAPERS].every((l) => l.length === 57 && new Set(l.map((d) => d.id)).size === 57 && new Set(l.map((d) => d.name)).size === 57);
     o['furniture from old rooms is kept'] = has('tableTeal', 9, 3) && has('sofa', 19, 9) && has('stoolTeal', 1, 14) && has('sofa', 7, 16) && has(wallId, 8, 0) && S().stash[wallId] === 1 && joined.items.length === own + 5;
@@ -133,7 +140,7 @@ const TYPES = { '.html': 'text/html', '.js': 'text/javascript', '.css': 'text/cs
   await act('c-nap'); await page.waitForTimeout(300); ok('nap button works', await read('G.rooms.cafe.actors.some((a) => a.cat === 0 && (a.pose === "sleep" || a.goal))'));
   await act('open', 'debug'); await act('dtab', 'world'); await act('size', '99:99'); await act('stash', '1');
   await act('dtab', 'cats'); await act('cats-all'); await act('needs'); await act('dtab', 'guests'); await act('guest', '40'); await act('close');
-  ok('debug grows the cafe and unlocks cats', await read('G.save.rooms.cafe.cols') === 21 && await read('Object.keys(G.save.cats).length') === 98);
+  ok('debug grows the cafe and unlocks cats', await read('G.save.rooms.cafe.cols') === 21 && await read('Object.keys(G.save.cats).length') === 398);
   await page.waitForTimeout(500);
   while (await page.locator('#modal:not([hidden])').count()) await act('modal-close');
   const drag = async (x0, y0, x1, y1) => { await page.mouse.move(x0, y0); await page.mouse.down(); await page.mouse.move(x1, y1, { steps: 5 }); await page.mouse.up(); };
@@ -159,12 +166,12 @@ const TYPES = { '.html': 'text/html', '.js': 'text/javascript', '.css': 'text/cs
   if (!await page.locator('[data-act="h-ok"].bad').count()) { await act('h-ok'); ok('furniture places', await read('G.save.rooms.cafe.items.length') === n + 1); } else await act('h-no');
   await tap(1.5, .8); ok('tap picks furniture up', await read('game.view.held?.id') === 'counter'); await act('h-no'); await act('done');
   ok('the gallery is only in the debug menu', await page.locator('[data-arg="gallery"]').count() === 0); await act('open', 'debug'); await act('dtab', 'cats');
-  await act('open', 'gallery'); ok('gallery shows the 50 new cats', await page.locator('.gallery button').count() === 50);
-  await act('gal-start', '48'); await act('gal-mood'); await act('gal-skip'); await act('gal-delete'); await act('gal-delete');
-  ok('skip keeps and delete removes', await read('!!G.save.cats[48] && !G.save.cats[49] && !G.save.cats[50] && Object.keys(G.save.deleted).length === 2'));
-  await act('gal-undo'); ok('undo brings the last cat back', await read('!!G.save.cats[50]'));
-  await page.evaluate(() => onBack()); await act('gal-tab', 'deleted'); await act('gal-back', '49'); ok('deleted cats can be brought back', await read('!!G.save.cats[49] && !Object.keys(G.save.deleted).length'));
-  await act('gal-tab', 'new'); ok('review continues where it stopped', (await page.locator('[data-act="gal-start"]').first().textContent()).includes('Continue at Pancake')); await act('close'); ok('the gallery closes to the debug menu', await page.locator('[data-act="dtab"].on').textContent() === 'Cats'); await act('close');
+  await act('open', 'gallery'); ok('gallery shows the 300 new cats', await page.locator('.gallery button').count() === 300);
+  await act('gal-start', '98'); await act('gal-mood'); await act('gal-skip'); await act('gal-delete'); await act('gal-delete');
+  ok('skip keeps and delete removes', await read('!!G.save.cats[98] && !G.save.cats[99] && !G.save.cats[100] && Object.keys(G.save.deleted).length === 2'));
+  await act('gal-undo'); ok('undo brings the last cat back', await read('!!G.save.cats[100]'));
+  await page.evaluate(() => onBack()); await act('gal-tab', 'deleted'); await act('gal-back', '99'); ok('deleted cats can be brought back', await read('!!G.save.cats[99] && !Object.keys(G.save.deleted).length'));
+  await act('gal-tab', 'new'); ok('review continues where it stopped', (await page.locator('[data-act="gal-start"]').first().textContent()).includes('Continue at Anchovy')); await act('close'); ok('the gallery closes to the debug menu', await page.locator('[data-act="dtab"].on').textContent() === 'Cats'); await act('close');
   await act('open', 'debug'); await act('dtab', 'world'); await act('size', '-99:-99'); await act('close');
   ok('shrinking keeps furniture inside', await read('G.save.rooms.cafe.cols === 7 && G.save.rooms.cafe.items.every((i) => i.x < 7 && i.y < 8)'));
   await act('open', 'debug'); await act('dtab', 'money'); await act('lvl', '10'); await act('close'); while (await page.locator('#modal:not([hidden])').count()) await act('modal-close');

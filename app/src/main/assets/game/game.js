@@ -1,5 +1,5 @@
 // Game state, rules and simulation. No drawing and no DOM in here.
-import { CATS, GUESTS, FURN, FURNITURE, RECIPES, RECIPE, UPGRADES, STYLES, START_COLS, START_ROWS, MAX_COLS, MAX_ROWS, GROW, catSpace, crowd, sizeLevel, xpFor, MAX_LEVEL, TOKENS, BASE_ODDS, MAX_CAPSULE_LEVEL, capsulesFor, levelLuck, DOUBLES, recipeUpCost, upgradeCost, growCost } from './data.js';
+import { CATS, GUESTS, FURN, FURNITURE, RECIPES, RECIPE, UPGRADES, STYLES, START_COLS, START_ROWS, MAX_COLS, MAX_ROWS, GROW, catSpace, crowd, sizeLevel, xpFor, MAX_LEVEL, TOKENS, BASE_ODDS, MAX_CAPSULE_LEVEL, capsulesFor, levelLuck, DOUBLES, STAR_TIPS, MOST_STAR_TIPS, RARE_GUESTS, MOST_RARE_GUESTS, starLove, recipeUpCost, upgradeCost, growCost } from './data.js';
 import { native } from './native.js';
 
 export const G = { save: null, rooms: {}, flags: { speed: 1, paused: false, free: false, noReq: false, autoServe: false, grid: false, paths: false, boxes: false, fps: false, moods: false, freeze: false, face: '', rarity: '' }, editing: false, log: [] };
@@ -114,11 +114,14 @@ export function addXp(n) {
 export function setLevel(l) { G.save.xp = xpFor(Math.max(1, Math.min(MAX_LEVEL, l))); emit('change'); }
 export const up = (id) => G.save.upgrades[id] || 0;
 export const decor = () => Object.values(G.save.rooms).reduce((n, r) => n + r.items.reduce((m, i) => m + FURN[i.id].cozy, 0), 0);
-export const tipBonus = () => 1 + up('tips') * .1 + Math.min(1, decor() / 400);
+/** What the cats in the cafe add: `tips` from their stars and `guests` from their rarity. Cats that rest at home give nothing. */
+export const catGift = (i) => ({ tips: catStars(i) * STAR_TIPS, guests: RARE_GUESTS[CATS[i].rarity] });
+export const catGifts = () => { const l = catsIn('cafe').map(catGift), sum = (k) => l.reduce((n, c) => n + c[k], 0); return { tips: Math.min(MOST_STAR_TIPS, sum('tips')), guests: Math.min(MOST_RARE_GUESTS, sum('guests')) }; };
+export const tipBonus = () => 1 + up('tips') * .1 + Math.min(1, decor() / 400) + catGifts().tips;
 export const recipePrice = (id) => Math.round(RECIPE[id].price * (1 + .25 * ((G.save.recipes[id] || 1) - 1)));
 export const brewTime = () => 3 * .88 ** up('machine');
 export const tiles = (id = 'cafe') => G.save.rooms[id].cols * G.save.rooms[id].rows;
-export const spawnTime = () => 9 * .88 ** up('sign') / crowd(tiles());
+export const spawnTime = () => 9 * .88 ** up('sign') / crowd(tiles()) / (1 + catGifts().guests);
 export const roomCap = (id) => catSpace(tiles(id));
 export const catsIn = (id) => Object.entries(G.save.cats).filter(([, c]) => c.room === id).map(([i]) => +i);
 export const owns = (id) => Object.values(G.save.rooms).some((r) => r.items.some((i) => i.id === id));
@@ -421,14 +424,16 @@ export function careFor(a) {
   if (!a.need) return false;
   if (a.need === 'fish') { if (!pay(5)) { emit('toast', 'You need 5 coins for fish'); return false; } G.save.stats.fed++; }
   const n = (a.need === 'fish' ? 2 : 1) + up('treats') + loved(a) + (G.save.cats[a.cat].mood >= 82 ? 1 : 0);
-  G.save.hearts += n; G.save.cats[a.cat].love += n; addXp(2);
+  G.save.hearts += n; const star = addLove(a.cat, n); addXp(2);
   cheer(G.save.cats[a.cat], a.need === 'fish' ? 14 : 10); if (a.need === 'fish') a.fullT = 30;
   a.need = null; a.needT = rnd(14, 28) / (1 + loved(a) * .3) * (1.35 - G.save.cats[a.cat].mood / 200); a.happy = 3;
   if (G.save.cats[a.cat].mood >= 85) react(a, 'love', 3);
-  emit('float', { room: a.room, x: a.x, y: a.y - (a.lift || 0) - 1.5, text: `+${n}`, icon: 'heart' }); emit('change');
+  emit('float', { room: a.room, x: a.x, y: a.y - (a.lift || 0) - 1.5, text: `+${n}`, icon: 'heart' }); emit('change'); if (star) emit('star', a.cat);
   return true;
 }
-export const catStars = (i) => Math.min(5, 1 + Math.floor(Math.sqrt((G.save.cats[i]?.love || 0) / 12)));
+export const catStars = (i) => { let n = 5; while (n > 1 && (G.save.cats[i]?.love || 0) < starLove(n)) n--; return n; };
+/** Returns the number of stars if this love earned the cat a new one. */
+function addLove(i, n) { const was = catStars(i); G.save.cats[i].love += n; return catStars(i) > was ? catStars(i) : 0; }
 
 // ---------------------------------------------------------------- new cats
 
@@ -472,10 +477,10 @@ export function insertTokens(rank, n = 1) {
   G.save.tokens[rank] -= n;
   const was = capsuleLevel(), cats = [];
   for (let k = 0; k < n; k++) {
-    const forced = G.flags.rarity, r = forced !== '' && catsOf(+forced).length ? +forced : drawRarity(pullOdds(rank)), i = pick(catsOf(r)), isNew = !G.save.cats[i];
+    const forced = G.flags.rarity, r = forced !== '' && catsOf(+forced).length ? +forced : drawRarity(pullOdds(rank)), i = pick(catsOf(r)), isNew = !G.save.cats[i]; let star = 0;
     if (isNew) adopt(i);
-    else { const d = DOUBLES[r]; G.save.cats[i].love += d.love; G.save.hearts += d.hearts; cheer(G.save.cats[i], 10); addXp(4); }
-    G.save.capsules++; cats.push({ i, rarity: r, isNew });
+    else { const d = DOUBLES[r]; star = addLove(i, d.love); G.save.hearts += d.hearts; cheer(G.save.cats[i], 10); addXp(4); }
+    G.save.capsules++; cats.push({ i, rarity: r, isNew, star });
   }
   persist(); emit('change'); log(`Put in ${n} ${rank}: ${cats.map((c) => CATS[c.i].name + (c.isNew ? ' (new)' : '')).join(', ')}`);
   return { cats, levelUp: capsuleLevel() > was ? capsuleLevel() : 0 };

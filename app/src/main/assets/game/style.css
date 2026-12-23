@@ -88,6 +88,8 @@ h2 { font-size: 2rem; line-height: 1.1; font-weight: 800; }
 .hero .pic img { position: absolute; left: 50%; bottom: 0; transform: translateX(-50%); max-height: 100%; }
 .hero .pic .cat { width: 100%; height: 14.5rem; object-fit: contain; object-position: 50% 100%; }
 .hero .card { text-align: center; padding: .8rem; min-height: 15rem; display: grid; align-content: center; gap: .45rem; justify-items: center; }
+.gifts { display: flex; flex-wrap: wrap; justify-content: center; gap: .2rem .8rem; font-size: 1.25rem; font-weight: 700; } .gifts span { display: flex; align-items: center; gap: .3rem; white-space: nowrap; } .gifts img { width: 1.5rem; height: 1.5rem; }
+#peek .who { display: flex; flex-wrap: wrap; align-items: center; gap: 0 .7rem; } #peek .stars img { width: 1.5rem; height: 1.5rem; }
 .stars { display: flex; justify-content: center; } .stars img { width: 2rem; height: 2rem; }
 .loves { display: flex; gap: .8rem; justify-content: center; align-items: flex-end; height: 4.6rem; }
 .loves div { position: relative; } .loves img.f { height: 4.4rem; max-width: 5.6rem; object-fit: contain; object-position: 50% 100%; }
@@ -128,7 +130,7 @@ body.clean #hud, body.clean #bug, body.clean #zoom, body.clean #capsules, body.c
 .inline > b { min-width: 7.6rem; text-align: right; }
 .inline { display: grid; grid-template-columns: 1fr auto; gap: .6rem; margin-top: .7rem; align-items: center; }
 .logbox { font: 500 1.05rem/1.45 monospace; white-space: pre-wrap; overflow-wrap: anywhere; user-select: text; -webkit-user-select: text; max-height: 26rem; overflow-y: auto; }
-.minis { display: grid; grid-template-columns: repeat(6, minmax(0, 1fr)); gap: .5rem; } .minis button { background: var(--lilac); border-radius: 1rem; padding: .3rem; opacity: .45; border: .2rem solid transparent; } .minis button.on { opacity: 1; border-color: var(--green); } .minis img { width: 100%; }
+.minis { display: grid; grid-template-columns: repeat(6, minmax(0, 1fr)); gap: .5rem; } .minis button { background: var(--lilac); border-radius: 1rem; padding: .3rem; opacity: .45; border: .2rem solid transparent; } .minis button.on { opacity: 1; border-color: var(--green); } .minis img { width: 100%; aspect-ratio: 204 / 150; }
 .debug .tabs { flex-wrap: wrap; } .debug .tabs button { height: 2.7rem; padding: 0 .9rem; }
 
 .debug input[type=range] { padding: 0; border: 0; background: none; accent-color: #e8857a; height: 2.4rem; }

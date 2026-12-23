@@ -1,7 +1,7 @@
 // The debug menu: updates plus every tool needed to test the game.
 import { G, emit, level, setLevel, addXp, persist, loadGame, newSave, parseSave, offline, spawnGuest, missingCats, adopt, removeCat, capsuleLevel, pullOdds, log, layoutChanged, doorOf, spawnCat, guestSeats, decor, feeling, actorOf, restoreCat, tuckIn, wake, playNow } from './game.js';
 import { CATS, RARITIES, TOKENS, MAX_CAPSULE_LEVEL, capsulesFor, FEELINGS, FURN, FURNITURE, RECIPES, UPGRADES, WALLPAPERS, FLOORS, START_COLS, START_ROWS, MAX_COLS, MAX_ROWS, MAX_LEVEL, xpFor } from './data.js';
-import { $, act, addSheet, head, title, refresh, toast, ask, num, esc, catUri, meters, img, closeSheet, setUpdateWaiting, welcome, sheetOpen } from './ui.js';
+import { $, act, addSheet, head, title, refresh, toast, ask, num, esc, catUri, lateCat, meters, img, closeSheet, setUpdateWaiting, welcome, sheetOpen } from './ui.js';
 import { clearSprites, spriteCount, resize } from './scene.js';
 import { MOODS } from './art.js';
 import { native } from './native.js';
@@ -36,7 +36,7 @@ const pages = {
     + card('Time away', `<p class="muted" style="margin-bottom:.6rem">Pays what you would earn with the app closed.</p><div class="tools">${[[600, '10 min'], [3600, '1 hour'], [14400, '4 hours'], [86400, '1 day']].map(([n, t]) => btn(t, 'away', n)).join('')}</div>`),
   cats: () => card('Cat gallery', `<p class="muted" style="margin-bottom:.6rem">See every cat, and skip or delete them one by one.</p><button class="btn wide violet" data-act="open" data-arg="gallery">${img('gallery')}Gallery</button>`)
     + card('All cats', `<div class="tools">${btn('Bubbles on all', 'needs')}${btn('Max stars', 'love')}${btn('Unlock all', 'cats-all', '', 'green')}${btn('Remove all', 'cats-none')}${btn('Bring back deleted', 'cats-back', '', 'white', !Object.keys(G.save.deleted).length)}</div>`)
-    + card(`Tap to add or remove (${Object.keys(G.save.cats).length}/${CATS.length - Object.keys(G.save.deleted).length})`, `<div class="minis">${CATS.map((c, i) => i in G.save.deleted ? '' : `<button class="${G.save.cats[i] ? 'on' : ''}" data-act="cat-flip" data-arg="${i}" aria-label="${c.name}"><img src="${catUri(i)}" alt=""></button>`).join('')}</div>`),
+    + card(`Tap to add or remove (${Object.keys(G.save.cats).length}/${CATS.length - Object.keys(G.save.deleted).length})`, `<div class="minis">${CATS.map((c, i) => i in G.save.deleted ? '' : `<button class="${G.save.cats[i] ? 'on' : ''}" data-act="cat-flip" data-arg="${i}" aria-label="${c.name}">${lateCat(i)}</button>`).join('')}</div>`),
   capsules: () => card(`Capsule level ${capsuleLevel()} (${G.save.capsules} opened)`, `<div class="tools">${[1, 3, 5, 8, MAX_CAPSULE_LEVEL].map((n) => btn(`Level ${n}`, 'cap-lvl', n, capsuleLevel() === n ? 'green' : 'white')).join('')}${btn('+1 opened', 'cap-add', 1)}</div>`)
     + card('Tokens', `${TOKENS.map((c) => `<div class="inline" style="margin-top:.4rem"><span>${c.name}: ${num(G.save.tokens[c.id])}</span><span class="tools">${btn('+1', 'tok-add', `${c.id}:1`)}${btn('+10', 'tok-add', `${c.id}:10`)}${btn('+100', 'tok-add', `${c.id}:100`)}${btn('0', 'tok-add', `${c.id}:0`)}</span></div>`).join('')}<button class="btn wide yellow" style="margin-top:.8rem" data-act="open" data-arg="capsules">To the machine</button>`)
     + card('Always find this rarity', `<div class="tools">${[['', 'Normal odds'], ...RARITIES.map((r, k) => [k, r.name])].map(([k, t]) => btn(t, 'cap-force', k, `${G.flags.rarity}` === `${k}` ? 'green' : 'white')).join('')}</div>`)

@@ -1,4 +1,5 @@
 // Game content: cats, guests, furniture, recipes, rooms, upgrades and tuning numbers.
+import { MORE_CATS } from './data-cats.js';
 
 /** How hard a cat is to find in a capsule. `color` is used for tags and the light around a new cat. */
 export const RARITIES = [
@@ -69,7 +70,7 @@ export const CATS = [
   c('Angel', LEGENDARY, ['towerGrand', 'piano', 'neonHeart'], { ...white, acc: 'halo', pattern: 'heart', mark: '#f3c65f' }),
   c('Prism', LEGENDARY, ['fishTank', 'jukebox', 'lanterns'], { ...pink, base: '#a9c3e0', pattern: 'stars', mark: '#fffdf8', tail: '#f9e1a0' }),
   c('Golden Maneki', LEGENDARY, ['goldenPaw', 'towerGrand'], { ...orange, base: '#f3c65f', pattern: 'tabby', mark: '#c98f3a', acc: 'crown' }),
-  // Added in 1.2, shown as "New" in the gallery.
+  // Added in 1.2.
   c('Bandit', COMMON, ['cushionPurple'], { base: '#cfc8c4', pattern: 'mask', mark: '#6f6672' }),
   c('Clementine', UNCOMMON, ['plantPink'], { ...orange, pattern: 'tabby', acc: 'orange' }),
   c('Pancake', COMMON, ['tableSmall'], { base: '#f3d49b', pattern: 'dip', mark: '#fff6e0' }),
@@ -120,10 +121,12 @@ export const CATS = [
   c('Blizzard', EPIC, ['xmasTree', 'fountain'], { base: '#f3f8fb', pattern: 'tiger', mark: '#a9c4d8', acc: 'scarf' }),
   c('Nebula', LEGENDARY, ['towerGrand', 'neonHeart', 'lanterns'], { base: '#6f5f93', pattern: 'swirl', mark: '#f0b8cc', acc: 'star', tail: '#8fb4d8' }),
   c('Moon Empress', LEGENDARY, ['goldenPaw', 'piano', 'lanterns'], { base: '#fbf4e2', pattern: 'moon', mark: '#e3b04b', acc: 'halo', tail: '#f3dca0' }),
+  // Added in 1.9, 300 cats.
+  ...MORE_CATS,
 ];
 
 /** Cats from this position on are the newest batch. */
-export const NEW_CATS = 48;
+export const NEW_CATS = 98;
 
 /** Tokens go into the capsule machine, one for each capsule. `luck` makes every step up in rarity that many times likelier. */
 export const TOKENS = [
@@ -139,6 +142,11 @@ export const capsulesFor = (level) => 5 * level * (level - 1) / 2;
 export const levelLuck = (level) => 1 + (level - 1) * .06;
 /** What a cat you already have gives instead, by rarity. */
 export const DOUBLES = [{ love: 5, hearts: 3 }, { love: 10, hearts: 6 }, { love: 20, hearts: 12 }, { love: 40, hearts: 30 }, { love: 80, hearts: 80 }];
+
+/** What a cat in the cafe gives: more tips for every star, and more guests the rarer it is. Both add up over all cats, up to the most. */
+export const STAR_TIPS = .01, MOST_STAR_TIPS = 1, RARE_GUESTS = [.01, .02, .03, .05, .08], MOST_RARE_GUESTS = .5;
+/** Love a cat needs for this many stars. */
+export const starLove = (stars) => 12 * (stars - 1) ** 2;
 
 export const BARISTA = { skin: '#ffe6cf', hair: 'bun', hairColor: '#b87a55', wear: 'apron', top: '#fff9ec', leg: '#8c7d8f', shoe: '#f7efe2' };
 

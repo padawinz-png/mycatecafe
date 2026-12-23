@@ -1,12 +1,13 @@
 {
-  "versionCode": 10800,
-  "versionName": "1.8.0",
-  "file": "cat-puccino-club-1.8.0.apk",
-  "size": 293535,
-  "sha256": "762aa6088f1eb1fb7bf85205fbc7fbade65f9cbd6e1007832663360dcbf20393",
+  "versionCode": 10900,
+  "versionName": "1.9.0",
+  "file": "cat-puccino-club-1.9.0.apk",
+  "size": 310148,
+  "sha256": "8d645a70306613d2b06f1da68a6374fdf5a0114f160e8a74e47d3321e577be60",
   "notes": [
-    "100 new items: seats, tables, carpets, plants, cat things, decor and wall decor",
-    "New tabs in the editor for carpets, plants and wall decor",
-    "The Capsules button shows a capsule"
+    "300 new cats to find, 398 in total",
+    "Stars matter: every star of a cat in the cafe gives 1% more tips",
+    "Rarity matters: rarer cats in the cafe attract more guests",
+    "The cat album has a page with only your cats"
   ]
 }
